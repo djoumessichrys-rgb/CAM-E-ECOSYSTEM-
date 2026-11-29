@@ -15,6 +15,7 @@ import {
 import { useApp } from '../contexts/AppContext';
 import { getT } from '../lib/i18n';
 import { formatFCFA, supabase } from '../lib/supabase';
+import { safeStorage } from '../lib/safeStorage';
 import { ProviderAvatar } from '../components/ProviderAvatar';
 import type { ChatMessage, Language, ProviderItem } from '../types';
 
@@ -31,7 +32,7 @@ const LOCAL_CHATS_KEY = 'cam_e_chats_v1';
 
 function readChats(): Record<string, LocalConversation> {
   try {
-    const raw = localStorage.getItem(LOCAL_CHATS_KEY);
+    const raw = safeStorage.getItem(LOCAL_CHATS_KEY);
     return raw ? (JSON.parse(raw) as Record<string, LocalConversation>) : {};
   } catch {
     return {};
@@ -40,7 +41,7 @@ function readChats(): Record<string, LocalConversation> {
 
 function saveChats(data: Record<string, LocalConversation>) {
   try {
-    localStorage.setItem(LOCAL_CHATS_KEY, JSON.stringify(data));
+    safeStorage.setItem(LOCAL_CHATS_KEY, JSON.stringify(data));
   } catch {
     // ignore quota
   }

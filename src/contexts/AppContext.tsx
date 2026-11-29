@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase, slugifyDomain } from '../lib/supabase';
+import { safeStorage } from '../lib/safeStorage';
 import { FALLBACK_DOMAINS, FALLBACK_EXAMS, FALLBACK_PROVIDERS } from '../data/fallbackData';
 import { generateDynamicDomainBundle } from '../lib/dynamicDomainGenerator';
 import type {
@@ -90,7 +91,7 @@ const LOCAL_LANG_KEY = 'cam_e_lang_v1';
 
 function readLocalJson<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = safeStorage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
@@ -99,7 +100,7 @@ function readLocalJson<T>(key: string, fallback: T): T {
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [lang, setLangState] = useState<Language>(() => {
-    const saved = localStorage.getItem(LOCAL_LANG_KEY);
+    const saved = safeStorage.getItem(LOCAL_LANG_KEY);
     return saved === 'en' ? 'en' : 'fr';
   });
 
@@ -132,8 +133,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setLang = useCallback((next: Language) => {
     setLangState(next);
-    localStorage.setItem(LOCAL_LANG_KEY, next);
-    document.documentElement.lang = next;
+    safeStorage.setItem(LOCAL_LANG_KEY, next);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = next;
+    }
   }, []);
 
   const toggleLang = useCallback(() => {
@@ -483,7 +486,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (prev.some((d) => d.slug === savedDomain.slug)) return prev;
         const next = [...prev, savedDomain];
         const customOnly = next.filter((d) => d.is_custom);
-        localStorage.setItem(LOCAL_CUSTOM_DOMAINS_KEY, JSON.stringify(customOnly));
+        safeStorage.setItem(LOCAL_CUSTOM_DOMAINS_KEY, JSON.stringify(customOnly));
         return next;
       });
 
@@ -491,7 +494,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const existingIds = new Set(prev.map((p) => p.id));
         const additions = savedProviders.filter((p) => !existingIds.has(p.id));
         const localCustom = readLocalJson<ProviderItem[]>(LOCAL_CUSTOM_PROVIDERS_KEY, []);
-        localStorage.setItem(LOCAL_CUSTOM_PROVIDERS_KEY, JSON.stringify([...localCustom, ...additions]));
+        safeStorage.setItem(LOCAL_CUSTOM_PROVIDERS_KEY, JSON.stringify([...localCustom, ...additions]));
         return [...prev, ...additions];
       });
 
@@ -567,7 +570,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       setProviders((prev) => [finalProvider, ...prev]);
       const localCustom = readLocalJson<ProviderItem[]>(LOCAL_CUSTOM_PROVIDERS_KEY, []);
-      localStorage.setItem(LOCAL_CUSTOM_PROVIDERS_KEY, JSON.stringify([finalProvider, ...localCustom]));
+      safeStorage.setItem(LOCAL_CUSTOM_PROVIDERS_KEY, JSON.stringify([finalProvider, ...localCustom]));
       return { provider: finalProvider, error: null };
     },
     [user]
@@ -637,7 +640,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       setOrders((prev) => {
         const next = [savedOrder, ...prev];
-        localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(next));
+        safeStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(next));
         return next;
       });
       setLastOrderNotification(savedOrder);

@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Language, UserRole } from '../types';
+import { safeStorage } from './safeStorage';
 
 export const SUPABASE_URL =
   import.meta.env?.VITE_SUPABASE_URL || 'https://ineeyznlwjosimvoflke.supabase.co';
@@ -9,6 +10,7 @@ export const SUPABASE_ANON_KEY =
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
+    storage: safeStorage,
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
