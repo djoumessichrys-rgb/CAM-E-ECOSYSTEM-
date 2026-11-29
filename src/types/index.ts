@@ -1,0 +1,157 @@
+export type Language = 'fr' | 'en';
+
+export type UserRole =
+  | 'client'
+  | 'provider'
+  | 'student'
+  | 'teacher'
+  | 'farmer'
+  | 'trader'
+  | 'athlete'
+  | 'artist'
+  | 'doctor';
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  city: string;
+  phone?: string | null;
+  bio?: string | null;
+  avatar_url?: string | null;
+  preferred_language: Language;
+  created_at?: string;
+}
+
+export interface DomainResource {
+  title_fr: string;
+  title_en: string;
+  category: string;
+  summary_fr: string;
+  summary_en: string;
+}
+
+export interface DomainItem {
+  id: string;
+  slug: string;
+  name_fr: string;
+  name_en: string;
+  tagline_fr: string;
+  tagline_en: string;
+  description_fr: string;
+  description_en: string;
+  icon: string;
+  accent_color: string;
+  cover_gradient: string;
+  ai_name_fr: string;
+  ai_name_en: string;
+  ai_specialty_fr: string;
+  ai_specialty_en: string;
+  ai_welcome_fr: string;
+  ai_welcome_en: string;
+  quick_prompts_fr: string[];
+  quick_prompts_en: string[];
+  resources: DomainResource[];
+  is_custom: boolean;
+  sort_order: number;
+  created_at?: string;
+}
+
+export interface ProviderItem {
+  id: string;
+  domain_slug: string;
+  user_id?: string | null;
+  name: string;
+  title_fr: string;
+  title_en: string;
+  bio_fr: string;
+  bio_en: string;
+  city: string;
+  neighborhood?: string | null;
+  price_fcfa: number;
+  price_unit_fr: string;
+  price_unit_en: string;
+  rating: number;
+  reviews_count: number;
+  avatar_url: string;
+  phone?: string | null;
+  is_verified: boolean;
+  is_online: boolean;
+  response_time_fr: string;
+  response_time_en: string;
+  tags: string[];
+  created_at?: string;
+}
+
+export type ExamType = 'BEPC' | 'PROBATOIRE' | 'BAC' | 'ENS' | 'ENAM';
+
+export interface ExamItem {
+  id: string;
+  exam_type: ExamType;
+  series: string;
+  subject_fr: string;
+  subject_en: string;
+  title_fr: string;
+  title_en: string;
+  year: number;
+  duration_minutes: number;
+  coefficient: number;
+  difficulty: string;
+  content_fr: string;
+  content_en: string;
+  correction_fr: string;
+  correction_en: string;
+  downloads_count: number;
+}
+
+export interface ChatConversation {
+  id: string;
+  user_id: string;
+  provider_id: string;
+  domain_slug: string;
+  last_message: string | null;
+  last_message_at: string;
+  unread_count: number;
+  provider?: ProviderItem;
+}
+
+export interface ChatMessage {
+  id: string;
+  conversation_id: string;
+  sender_type: 'user' | 'provider' | 'system';
+  sender_name: string;
+  content: string;
+  message_type: 'text' | 'order' | 'quote';
+  metadata?: Record<string, unknown>;
+  created_at: string;
+}
+
+export type PaymentMethod = 'mtn_momo' | 'orange_money';
+
+export interface OrderItem {
+  id: string;
+  reference: string;
+  user_id?: string | null;
+  customer_name: string;
+  customer_phone: string;
+  provider_id?: string | null;
+  provider_name: string;
+  domain_slug: string;
+  service_title: string;
+  amount_fcfa: number;
+  payment_method: PaymentMethod;
+  payment_phone: string;
+  city: string;
+  notes?: string | null;
+  status: 'pending' | 'paid' | 'completed' | 'cancelled';
+  created_at: string;
+}
+
+export interface AIMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  created_at: string;
+  context?: Record<string, string>;
+}

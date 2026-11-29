@@ -1,0 +1,705 @@
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { supabase, slugifyDomain } from '../lib/supabase';
+import { FALLBACK_DOMAINS, FALLBACK_EXAMS, FALLBACK_PROVIDERS } from '../data/fallbackData';
+import { generateDynamicDomainBundle } from '../lib/dynamicDomainGenerator';
+import type {
+  DomainItem,
+  ExamItem,
+  Language,
+  OrderItem,
+  PaymentMethod,
+  ProviderItem,
+  UserProfile,
+  UserRole,
+} from '../types';
+
+interface SignUpPayload {
+  email: string;
+  password: string;
+  full_name: string;
+  role: UserRole;
+  city: string;
+  phone: string;
+}
+
+interface NewProviderPayload {
+  domain_slug: string;
+  name: string;
+  title_fr: string;
+  title_en: string;
+  bio_fr: string;
+  bio_en: string;
+  city: string;
+  neighborhood: string;
+  price_fcfa: number;
+  price_unit_fr: string;
+  price_unit_en: string;
+  phone: string;
+  tags: string[];
+}
+
+interface CreateOrderPayload {
+  provider: ProviderItem;
+  customer_name: string;
+  customer_phone: string;
+  payment_method: PaymentMethod;
+  payment_phone: string;
+  city: string;
+  quantity: number;
+  notes?: string;
+}
+
+interface AppContextValue {
+  lang: Language;
+  setLang: (l: Language) => void;
+  toggleLang: () => void;
+  user: User | null;
+  profile: UserProfile | null;
+  authLoading: boolean;
+  supabaseConnected: boolean;
+  domains: DomainItem[];
+  providers: ProviderItem[];
+  exams: ExamItem[];
+  orders: OrderItem[];
+  signUp: (payload: SignUpPayload) => Promise<{ error: string | null }>;
+  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signOut: () => Promise<void>;
+  updateProfile: (patch: Partial<UserProfile>) => Promise<{ error: string | null }>;
+  createOrGetDynamicDomain: (rawName: string) => Promise<DomainItem>;
+  addProvider: (payload: NewProviderPayload) => Promise<{ provider?: ProviderItem; error: string | null }>;
+  createOrder: (payload: CreateOrderPayload) => Promise<OrderItem>;
+  incrementExamDownload: (examId: string) => Promise<void>;
+  // Global modals
+  dynamicModalOpen: boolean;
+  setDynamicModalOpen: (open: boolean) => void;
+  paymentTarget: ProviderItem | null;
+  setPaymentTarget: (provider: ProviderItem | null) => void;
+  becomeProviderDomain: string | null;
+  setBecomeProviderDomain: (slug: string | null) => void;
+  // Shared chat message push for order receipts
+  lastOrderNotification: OrderItem | null;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+const LOCAL_CUSTOM_DOMAINS_KEY = 'cam_e_custom_domains_v1';
+const LOCAL_CUSTOM_PROVIDERS_KEY = 'cam_e_custom_providers_v1';
+const LOCAL_ORDERS_KEY = 'cam_e_orders_v1';
+const LOCAL_LANG_KEY = 'cam_e_lang_v1';
+
+function readLocalJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [lang, setLangState] = useState<Language>(() => {
+    const saved = localStorage.getItem(LOCAL_LANG_KEY);
+    return saved === 'en' ? 'en' : 'fr';
+  });
+
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [supabaseConnected, setSupabaseConnected] = useState(false);
+
+  const [domains, setDomains] = useState<DomainItem[]>(() => {
+    const customLocal = readLocalJson<DomainItem[]>(LOCAL_CUSTOM_DOMAINS_KEY, []);
+    const merged = [...FALLBACK_DOMAINS];
+    for (const d of customLocal) {
+      if (!merged.some((m) => m.slug === d.slug)) merged.push(d);
+    }
+    return merged;
+  });
+
+  const [providers, setProviders] = useState<ProviderItem[]>(() => {
+    const customLocal = readLocalJson<ProviderItem[]>(LOCAL_CUSTOM_PROVIDERS_KEY, []);
+    return [...FALLBACK_PROVIDERS, ...customLocal];
+  });
+
+  const [exams, setExams] = useState<ExamItem[]>(FALLBACK_EXAMS);
+  const [orders, setOrders] = useState<OrderItem[]>(() => readLocalJson<OrderItem[]>(LOCAL_ORDERS_KEY, []));
+
+  const [dynamicModalOpen, setDynamicModalOpen] = useState(false);
+  const [paymentTarget, setPaymentTarget] = useState<ProviderItem | null>(null);
+  const [becomeProviderDomain, setBecomeProviderDomain] = useState<string | null>(null);
+  const [lastOrderNotification, setLastOrderNotification] = useState<OrderItem | null>(null);
+
+  const setLang = useCallback((next: Language) => {
+    setLangState(next);
+    localStorage.setItem(LOCAL_LANG_KEY, next);
+    document.documentElement.lang = next;
+  }, []);
+
+  const toggleLang = useCallback(() => {
+    setLang(lang === 'fr' ? 'en' : 'fr');
+  }, [lang, setLang]);
+
+  const fetchUserProfile = useCallback(async (u: User) => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', u.id)
+        .single();
+
+      if (!error && data) {
+        setProfile(data as UserProfile);
+        return;
+      }
+      // Fallback create profile if trigger didn't run yet
+      const meta = u.user_metadata || {};
+      const fallbackProfile: UserProfile = {
+        id: u.id,
+        email: u.email || '',
+        full_name: meta.full_name || u.email?.split('@')[0] || 'Utilisateur CAM-E',
+        role: (meta.role as UserRole) || 'client',
+        city: meta.city || 'Yaoundé',
+        phone: meta.phone || '',
+        preferred_language: (meta.preferred_language as Language) || 'fr',
+      };
+      await supabase.from('profiles').upsert(fallbackProfile);
+      setProfile(fallbackProfile);
+    } catch {
+      const meta = u.user_metadata || {};
+      setProfile({
+        id: u.id,
+        email: u.email || '',
+        full_name: meta.full_name || u.email?.split('@')[0] || 'Utilisateur CAM-E',
+        role: (meta.role as UserRole) || 'client',
+        city: meta.city || 'Yaoundé',
+        phone: meta.phone || '',
+        preferred_language: 'fr',
+      });
+    }
+  }, []);
+
+  const fetchUserOrders = useCallback(async (userId: string) => {
+    try {
+      const { data } = await supabase
+        .from('orders')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+      if (data && data.length > 0) {
+        setOrders((prev) => {
+          const refs = new Set(data.map((o) => o.reference));
+          const localOnly = prev.filter((o) => !refs.has(o.reference));
+          return [...(data as OrderItem[]), ...localOnly];
+        });
+      }
+    } catch {
+      // keep local orders
+    }
+  }, []);
+
+  // Load Supabase public catalog (domains, providers, exams)
+  const loadCatalog = useCallback(async () => {
+    try {
+      const [domRes, provRes, examRes] = await Promise.all([
+        supabase.from('domains').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+        supabase.from('providers').select('*').order('rating', { ascending: false }),
+        supabase.from('exams').select('*').order('year', { ascending: false }),
+      ]);
+
+      if (!domRes.error && domRes.data && domRes.data.length > 0) {
+        setSupabaseConnected(true);
+        const localCustom = readLocalJson<DomainItem[]>(LOCAL_CUSTOM_DOMAINS_KEY, []);
+        const remoteDomains = domRes.data as DomainItem[];
+        const merged = [...remoteDomains];
+        for (const d of localCustom) {
+          if (!merged.some((m) => m.slug === d.slug)) merged.push(d);
+        }
+        setDomains(merged);
+      }
+
+      if (!provRes.error && provRes.data && provRes.data.length > 0) {
+        const localProvs = readLocalJson<ProviderItem[]>(LOCAL_CUSTOM_PROVIDERS_KEY, []);
+        const remoteProvs = provRes.data as ProviderItem[];
+        const merged = [...remoteProvs];
+        for (const p of localProvs) {
+          if (!merged.some((m) => m.id === p.id || (m.name === p.name && m.domain_slug === p.domain_slug))) {
+            merged.push(p);
+          }
+        }
+        setProviders(merged);
+      }
+
+      if (!examRes.error && examRes.data && examRes.data.length > 0) {
+        setExams(examRes.data as ExamItem[]);
+      }
+    } catch {
+      // Offline/sandbox fallback already hydrated
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCatalog();
+
+    let mounted = true;
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!mounted) return;
+        const currentUser = data.session?.user ?? null;
+        setUser(currentUser);
+        if (currentUser) {
+          fetchUserProfile(currentUser);
+          fetchUserOrders(currentUser.id);
+        }
+        setAuthLoading(false);
+      })
+      .catch(() => {
+        if (mounted) setAuthLoading(false);
+      });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUser = session?.user ?? null;
+      setUser(nextUser);
+      if (nextUser) {
+        fetchUserProfile(nextUser);
+        fetchUserOrders(nextUser.id);
+      } else {
+        setProfile(null);
+      }
+      setAuthLoading(false);
+    });
+
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [fetchUserOrders, fetchUserProfile, loadCatalog]);
+
+  const signUp = useCallback(
+    async (payload: SignUpPayload): Promise<{ error: string | null }> => {
+      try {
+        const { data, error } = await supabase.auth.signUp({
+          email: payload.email.trim(),
+          password: payload.password,
+          options: {
+            data: {
+              full_name: payload.full_name.trim(),
+              role: payload.role,
+              city: payload.city,
+              phone: payload.phone.trim(),
+              preferred_language: lang,
+            },
+          },
+        });
+        if (error) return { error: error.message };
+
+        if (data.user) {
+          const newProfile: UserProfile = {
+            id: data.user.id,
+            email: payload.email.trim(),
+            full_name: payload.full_name.trim(),
+            role: payload.role,
+            city: payload.city,
+            phone: payload.phone.trim(),
+            preferred_language: lang,
+          };
+          await supabase.from('profiles').upsert(newProfile);
+          setProfile(newProfile);
+        }
+        return { error: null };
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : 'Erreur réseau Supabase' };
+      }
+    },
+    [lang]
+  );
+
+  const signIn = useCallback(async (email: string, password: string): Promise<{ error: string | null }> => {
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) return { error: error.message };
+      return { error: null };
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : 'Erreur réseau Supabase' };
+    }
+  }, []);
+
+  const signOut = useCallback(async () => {
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // ignore
+    }
+    setUser(null);
+    setProfile(null);
+  }, []);
+
+  const updateProfile = useCallback(
+    async (patch: Partial<UserProfile>): Promise<{ error: string | null }> => {
+      if (!user) return { error: 'Not authenticated' };
+      const updated = { ...(profile || {}), ...patch, id: user.id } as UserProfile;
+      setProfile(updated);
+      try {
+        const { error } = await supabase
+          .from('profiles')
+          .upsert({
+            id: user.id,
+            email: updated.email || user.email,
+            full_name: updated.full_name,
+            role: updated.role,
+            city: updated.city,
+            phone: updated.phone,
+            bio: updated.bio,
+            preferred_language: updated.preferred_language || lang,
+            updated_at: new Date().toISOString(),
+          });
+        if (error) return { error: error.message };
+        return { error: null };
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : 'Update failed' };
+      }
+    },
+    [lang, profile, user]
+  );
+
+  const createOrGetDynamicDomain = useCallback(
+    async (rawName: string): Promise<DomainItem> => {
+      const cleanSlug = slugifyDomain(rawName);
+      const existing = domains.find(
+        (d) =>
+          d.slug === cleanSlug ||
+          slugifyDomain(d.name_fr) === cleanSlug ||
+          slugifyDomain(d.name_en) === cleanSlug
+      );
+      if (existing) return existing;
+
+      // Also check Supabase directly in case another user just created it
+      try {
+        const { data: remoteExisting } = await supabase
+          .from('domains')
+          .select('*')
+          .eq('slug', cleanSlug)
+          .maybeSingle();
+        if (remoteExisting) {
+          const dom = remoteExisting as DomainItem;
+          setDomains((prev) => (prev.some((p) => p.slug === dom.slug) ? prev : [...prev, dom]));
+          const { data: remoteProvs } = await supabase
+            .from('providers')
+            .select('*')
+            .eq('domain_slug', dom.slug);
+          if (remoteProvs) {
+            setProviders((prev) => {
+              const ids = new Set(prev.map((x) => x.id));
+              return [...prev, ...(remoteProvs as ProviderItem[]).filter((x) => !ids.has(x.id))];
+            });
+          }
+          return dom;
+        }
+      } catch {
+        // continue to generation
+      }
+
+      const { domain, providers: generatedProviders } = generateDynamicDomainBundle(rawName);
+
+      // Persist to Supabase
+      let savedDomain: DomainItem = domain;
+      let savedProviders: ProviderItem[] = generatedProviders;
+
+      try {
+        const { data: insertedDom, error: domErr } = await supabase
+          .from('domains')
+          .insert({
+            slug: domain.slug,
+            name_fr: domain.name_fr,
+            name_en: domain.name_en,
+            tagline_fr: domain.tagline_fr,
+            tagline_en: domain.tagline_en,
+            description_fr: domain.description_fr,
+            description_en: domain.description_en,
+            icon: domain.icon,
+            accent_color: domain.accent_color,
+            cover_gradient: domain.cover_gradient,
+            ai_name_fr: domain.ai_name_fr,
+            ai_name_en: domain.ai_name_en,
+            ai_specialty_fr: domain.ai_specialty_fr,
+            ai_specialty_en: domain.ai_specialty_en,
+            ai_welcome_fr: domain.ai_welcome_fr,
+            ai_welcome_en: domain.ai_welcome_en,
+            quick_prompts_fr: domain.quick_prompts_fr,
+            quick_prompts_en: domain.quick_prompts_en,
+            resources: domain.resources,
+            is_custom: true,
+            sort_order: 200,
+            created_by: user?.id ?? null,
+          })
+          .select()
+          .single();
+
+        if (!domErr && insertedDom) {
+          savedDomain = insertedDom as DomainItem;
+
+          const { data: insertedProvs } = await supabase
+            .from('providers')
+            .insert(
+              generatedProviders.map((p) => ({
+                domain_slug: savedDomain.slug,
+                name: p.name,
+                title_fr: p.title_fr,
+                title_en: p.title_en,
+                bio_fr: p.bio_fr,
+                bio_en: p.bio_en,
+                city: p.city,
+                neighborhood: p.neighborhood,
+                price_fcfa: p.price_fcfa,
+                price_unit_fr: p.price_unit_fr,
+                price_unit_en: p.price_unit_en,
+                rating: p.rating,
+                reviews_count: p.reviews_count,
+                avatar_url: p.avatar_url,
+                phone: p.phone,
+                is_verified: p.is_verified,
+                is_online: p.is_online,
+                response_time_fr: p.response_time_fr,
+                response_time_en: p.response_time_en,
+                tags: p.tags,
+              }))
+            )
+            .select();
+
+          if (insertedProvs && insertedProvs.length > 0) {
+            savedProviders = insertedProvs as ProviderItem[];
+          }
+        }
+      } catch {
+        // Offline backup saved below
+      }
+
+      // Update state & local cache
+      setDomains((prev) => {
+        if (prev.some((d) => d.slug === savedDomain.slug)) return prev;
+        const next = [...prev, savedDomain];
+        const customOnly = next.filter((d) => d.is_custom);
+        localStorage.setItem(LOCAL_CUSTOM_DOMAINS_KEY, JSON.stringify(customOnly));
+        return next;
+      });
+
+      setProviders((prev) => {
+        const existingIds = new Set(prev.map((p) => p.id));
+        const additions = savedProviders.filter((p) => !existingIds.has(p.id));
+        const localCustom = readLocalJson<ProviderItem[]>(LOCAL_CUSTOM_PROVIDERS_KEY, []);
+        localStorage.setItem(LOCAL_CUSTOM_PROVIDERS_KEY, JSON.stringify([...localCustom, ...additions]));
+        return [...prev, ...additions];
+      });
+
+      return savedDomain;
+    },
+    [domains, user]
+  );
+
+  const addProvider = useCallback(
+    async (payload: NewProviderPayload): Promise<{ provider?: ProviderItem; error: string | null }> => {
+      const avatarSeed = encodeURIComponent(`${payload.name}-${payload.domain_slug}`);
+      const candidate: ProviderItem = {
+        id: `user-prov-${Date.now()}`,
+        domain_slug: payload.domain_slug,
+        user_id: user?.id ?? null,
+        name: payload.name.trim(),
+        title_fr: payload.title_fr.trim(),
+        title_en: (payload.title_en || payload.title_fr).trim(),
+        bio_fr: payload.bio_fr.trim(),
+        bio_en: (payload.bio_en || payload.bio_fr).trim(),
+        city: payload.city,
+        neighborhood: payload.neighborhood.trim(),
+        price_fcfa: Number(payload.price_fcfa) || 10000,
+        price_unit_fr: payload.price_unit_fr.trim() || 'prestation',
+        price_unit_en: payload.price_unit_en.trim() || 'service',
+        rating: 5.0,
+        reviews_count: 1,
+        avatar_url: `https://api.dicebear.com/9.x/avataaars/svg?seed=${avatarSeed}&backgroundColor=d1fae5`,
+        phone: payload.phone.trim(),
+        is_verified: true,
+        is_online: true,
+        response_time_fr: '~5 min',
+        response_time_en: '~5 min',
+        tags: payload.tags.length > 0 ? payload.tags : [payload.city, 'Nouveau'],
+      };
+
+      let finalProvider = candidate;
+      try {
+        const { data, error } = await supabase
+          .from('providers')
+          .insert({
+            domain_slug: candidate.domain_slug,
+            user_id: candidate.user_id,
+            name: candidate.name,
+            title_fr: candidate.title_fr,
+            title_en: candidate.title_en,
+            bio_fr: candidate.bio_fr,
+            bio_en: candidate.bio_en,
+            city: candidate.city,
+            neighborhood: candidate.neighborhood,
+            price_fcfa: candidate.price_fcfa,
+            price_unit_fr: candidate.price_unit_fr,
+            price_unit_en: candidate.price_unit_en,
+            rating: candidate.rating,
+            reviews_count: candidate.reviews_count,
+            avatar_url: candidate.avatar_url,
+            phone: candidate.phone,
+            is_verified: true,
+            is_online: true,
+            response_time_fr: '~5 min',
+            response_time_en: '~5 min',
+            tags: candidate.tags,
+          })
+          .select()
+          .single();
+
+        if (!error && data) {
+          finalProvider = data as ProviderItem;
+        }
+      } catch {
+        // persist locally
+      }
+
+      setProviders((prev) => [finalProvider, ...prev]);
+      const localCustom = readLocalJson<ProviderItem[]>(LOCAL_CUSTOM_PROVIDERS_KEY, []);
+      localStorage.setItem(LOCAL_CUSTOM_PROVIDERS_KEY, JSON.stringify([finalProvider, ...localCustom]));
+      return { provider: finalProvider, error: null };
+    },
+    [user]
+  );
+
+  const createOrder = useCallback(
+    async (payload: CreateOrderPayload): Promise<OrderItem> => {
+      const prefix = payload.payment_method === 'mtn_momo' ? 'CAM-MOMO' : 'CAM-OM';
+      const randomCode = Math.floor(100000 + Math.random() * 899999);
+      const reference = `${prefix}-2026-${randomCode}`;
+      const totalAmount = payload.provider.price_fcfa * Math.max(1, payload.quantity);
+      const serviceTitle =
+        lang === 'fr' ? payload.provider.title_fr : payload.provider.title_en;
+
+      const order: OrderItem = {
+        id: `ord-${Date.now()}`,
+        reference,
+        user_id: user?.id ?? null,
+        customer_name: payload.customer_name.trim(),
+        customer_phone: payload.customer_phone.trim(),
+        provider_id: payload.provider.id,
+        provider_name: payload.provider.name,
+        domain_slug: payload.provider.domain_slug,
+        service_title: `${serviceTitle}${payload.quantity > 1 ? ` (×${payload.quantity})` : ''}`,
+        amount_fcfa: totalAmount,
+        payment_method: payload.payment_method,
+        payment_phone: payload.payment_phone.trim(),
+        city: payload.city,
+        notes: payload.notes?.trim() || '',
+        status: 'paid',
+        created_at: new Date().toISOString(),
+      };
+
+      let savedOrder = order;
+      try {
+        // Check if provider_id is a valid UUID before inserting foreign key
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          payload.provider.id
+        );
+        const { data, error } = await supabase
+          .from('orders')
+          .insert({
+            reference: order.reference,
+            user_id: order.user_id,
+            customer_name: order.customer_name,
+            customer_phone: order.customer_phone,
+            provider_id: isUuid ? payload.provider.id : null,
+            provider_name: order.provider_name,
+            domain_slug: order.domain_slug,
+            service_title: order.service_title,
+            amount_fcfa: order.amount_fcfa,
+            payment_method: order.payment_method,
+            payment_phone: order.payment_phone,
+            city: order.city,
+            notes: order.notes,
+            status: 'paid',
+          })
+          .select()
+          .single();
+
+        if (!error && data) {
+          savedOrder = data as OrderItem;
+        }
+      } catch {
+        // keep local order
+      }
+
+      setOrders((prev) => {
+        const next = [savedOrder, ...prev];
+        localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(next));
+        return next;
+      });
+      setLastOrderNotification(savedOrder);
+      return savedOrder;
+    },
+    [lang, user]
+  );
+
+  const incrementExamDownload = useCallback(async (examId: string) => {
+    setExams((prev) =>
+      prev.map((e) => (e.id === examId ? { ...e, downloads_count: e.downloads_count + 1 } : e))
+    );
+    const target = exams.find((e) => e.id === examId);
+    if (!target) return;
+    try {
+      await supabase
+        .from('exams')
+        .update({ downloads_count: target.downloads_count + 1 })
+        .eq('id', examId);
+    } catch {
+      // ignore offline
+    }
+  }, [exams]);
+
+  return (
+    <AppContext.Provider
+      value={{
+        lang,
+        setLang,
+        toggleLang,
+        user,
+        profile,
+        authLoading,
+        supabaseConnected,
+        domains,
+        providers,
+        exams,
+        orders,
+        signUp,
+        signIn,
+        signOut,
+        updateProfile,
+        createOrGetDynamicDomain,
+        addProvider,
+        createOrder,
+        incrementExamDownload,
+        dynamicModalOpen,
+        setDynamicModalOpen,
+        paymentTarget,
+        setPaymentTarget,
+        becomeProviderDomain,
+        setBecomeProviderDomain,
+        lastOrderNotification,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+};
+
+export function useApp(): AppContextValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}

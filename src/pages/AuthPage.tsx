@@ -1,0 +1,283 @@
+import React, { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, Lock, Mail, MapPin, Phone, ShieldCheck, User } from 'lucide-react';
+import { useApp } from '../contexts/AppContext';
+import { getT } from '../lib/i18n';
+import { CAMEROON_CITIES, USER_ROLES } from '../lib/supabase';
+import type { UserRole } from '../types';
+
+export const AuthPage: React.FC = () => {
+  const { lang, signIn, signUp } = useApp();
+  const t = getT(lang);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const [mode, setMode] = useState<'login' | 'signup'>(
+    searchParams.get('mode') === 'signup' ? 'signup' : 'login'
+  );
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('+237 6');
+  const [city, setCity] = useState('Yaoundé');
+  const [role, setRole] = useState<UserRole>('client');
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setSuccessMsg('');
+    setLoading(true);
+
+    if (mode === 'login') {
+      const { error } = await signIn(email, password);
+      setLoading(false);
+      if (error) {
+        setErrorMsg(error);
+        return;
+      }
+      setSuccessMsg(t.auth.loginSuccess);
+      setTimeout(() => navigate('/profile'), 500);
+    } else {
+      if (password.length < 6) {
+        setLoading(false);
+        setErrorMsg(
+          lang === 'fr'
+            ? 'Le mot de passe doit contenir au moins 6 caractères.'
+            : 'Password must be at least 6 characters.'
+        );
+        return;
+      }
+      const { error } = await signUp({
+        email,
+        password,
+        full_name: fullName,
+        role,
+        city,
+        phone,
+      });
+      setLoading(false);
+      if (error) {
+        setErrorMsg(error);
+        return;
+      }
+      setSuccessMsg(t.auth.signupSuccess);
+      setTimeout(() => navigate('/profile'), 600);
+    }
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-24 lg:pb-16">
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
+        <div className="h-2 cam-tricolore-bar" />
+
+        <div className="p-6 sm:p-9">
+          {/* Header */}
+          <div className="text-center max-w-lg mx-auto mb-7">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-[#007A5E] text-xs font-bold border border-emerald-200 mb-3">
+              <ShieldCheck className="w-4 h-4" />
+              Supabase Auth & Database 🇨🇲
+            </div>
+            <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#0F1A17]">
+              {mode === 'login' ? t.auth.loginTitle : t.auth.signupTitle}
+            </h1>
+            <p className="text-sm text-slate-600 mt-1.5">
+              {mode === 'login' ? t.auth.loginSubtitle : t.auth.signupSubtitle}
+            </p>
+          </div>
+
+          {/* Segmented Toggle */}
+          <div className="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 max-w-sm mx-auto mb-7">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setErrorMsg('');
+              }}
+              className={`py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                mode === 'login'
+                  ? 'bg-[#007A5E] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {t.auth.tabLogin}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('signup');
+                setErrorMsg('');
+              }}
+              className={`py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                mode === 'signup'
+                  ? 'bg-[#007A5E] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {t.auth.tabSignup}
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {mode === 'signup' && (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      {t.auth.fullName} *
+                    </label>
+                    <div className="relative">
+                      <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        required
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="Ex: Sandrine Mbarga"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-[#007A5E] text-sm outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      {t.auth.phone}
+                    </label>
+                    <div className="relative">
+                      <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="+237 677 00 00 00"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-[#007A5E] text-sm outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    {t.auth.city}
+                  </label>
+                  <div className="relative">
+                    <MapPin className="w-4 h-4 text-[#CE1126] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <select
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-[#007A5E] text-sm font-medium outline-none bg-white"
+                    >
+                      {CAMEROON_CITIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* All 9 Required Ecosystem Roles */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-2">
+                    {t.auth.selectRole} (9 {lang === 'fr' ? 'rôles' : 'roles'}) *
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    {USER_ROLES.map((r) => {
+                      const active = role === r.id;
+                      return (
+                        <button
+                          key={r.id}
+                          type="button"
+                          onClick={() => setRole(r.id)}
+                          className={`p-3 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                            active
+                              ? 'border-[#007A5E] bg-emerald-50 shadow-sm'
+                              : 'border-slate-200 hover:border-emerald-300 bg-white'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="text-lg">{r.emoji}</span>
+                            <span className="font-bold text-xs sm:text-sm text-[#0F1A17]">
+                              {lang === 'fr' ? r.label_fr : r.label_en}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+                            {lang === 'fr' ? r.desc_fr : r.desc_en}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  {t.auth.email} *
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="prenom.nom@email.cm"
+                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-[#007A5E] text-sm outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  {t.auth.password} *
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-[#007A5E] text-sm outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {errorMsg && (
+              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm font-semibold text-[#CE1126]">
+                {errorMsg}
+              </div>
+            )}
+
+            {successMsg && (
+              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm font-semibold text-[#007A5E] flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4" />
+                {successMsg}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#007A5E] to-[#005C46] hover:brightness-110 disabled:opacity-50 text-white font-bold text-sm sm:text-base shadow-lg shadow-emerald-900/20 transition-all cursor-pointer"
+            >
+              {loading
+                ? t.auth.loading
+                : mode === 'login'
+                ? t.auth.loginBtn
+                : t.auth.signupBtn}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+};
