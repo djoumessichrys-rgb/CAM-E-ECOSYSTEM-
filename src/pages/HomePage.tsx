@@ -102,7 +102,7 @@ export const HomePage: React.FC = () => {
       <section className="relative overflow-hidden bg-[#062920] text-white">
         {/* Background Custom Cameroon Illustration */}
         <img
-          src="/hero-cameroon-ecosystem.png"
+          src={`${import.meta.env.BASE_URL}hero-cameroon-ecosystem.png`}
           alt="CAM-E-ECOSYSTEM Cameroon Digital Future"
           className="absolute inset-0 w-full h-full object-cover object-center opacity-40 scale-105"
         />
