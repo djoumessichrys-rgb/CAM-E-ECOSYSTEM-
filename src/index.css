@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cam-green: #007A5E;
+  --color-cam-green-dark: #005C46;
+  --color-cam-green-light: #E6F4F0;
+  --color-cam-red: #CE1126;
+  --color-cam-red-dark: #A50D1E;
+  --color-cam-yellow: #FCD116;
+  --color-cam-gold: #E5A900;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Signature Cameroon tricolore micro-accent bar */
+.cam-tricolore-bar {
+  background: linear-gradient(90deg, #007A5E 0%, #007A5E 33.33%, #CE1126 33.33%, #CE1126 66.66%, #FCD116 66.66%, #FCD116 100%);
+}
+
+/* Subtle WhatsApp-inspired chat pattern */
+.chat-wallpaper {
+  background-color: #EFEAE2;
+  background-image: radial-gradient(rgba(0, 122, 94, 0.08) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(15, 26, 23, 0.16);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 122, 94, 0.45);
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(252, 209, 22, 0.45); }
+  50% { box-shadow: 0 0 0 10px rgba(252, 209, 22, 0); }
+}
+
+.pulse-gold {
+  animation: pulseGlow 2.4s infinite;
+}

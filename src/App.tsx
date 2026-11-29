@@ -1,0 +1,100 @@
+import React, { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AppProvider } from './contexts/AppContext';
+import { Navbar } from './components/Navbar';
+import { Footer } from './components/Footer';
+import { DynamicDomainModal } from './components/DynamicDomainModal';
+import { MobileMoneyModal } from './components/MobileMoneyModal';
+import { BecomeProviderModal } from './components/BecomeProviderModal';
+import { HomePage } from './pages/HomePage';
+import { DomainPage } from './pages/DomainPage';
+import { EducationHubPage } from './pages/EducationHubPage';
+import { ChatPage } from './pages/ChatPage';
+import { AuthPage } from './pages/AuthPage';
+import { ProfilePage } from './pages/ProfilePage';
+
+const ScrollToTop: React.FC = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [pathname]);
+  return null;
+};
+
+class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error?.message || 'Unexpected error' };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center p-6 bg-[#F7FAF8] text-[#0F1A17]">
+          <div className="max-w-md w-full bg-white rounded-3xl p-8 shadow-xl border border-slate-200 text-center space-y-4">
+            <div className="h-2 w-full rounded-full cam-tricolore-bar" />
+            <h1 className="font-display font-bold text-xl">CAM-E-ECOSYSTEM</h1>
+            <p className="text-sm text-slate-600">
+              Une erreur d&apos;affichage s&apos;est produite / A display error occurred.
+            </p>
+            {this.state.message && (
+              <p className="text-xs font-mono bg-slate-100 text-slate-700 rounded-xl p-2.5 break-all">
+                {this.state.message}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-5 py-2.5 rounded-xl bg-[#007A5E] text-white font-semibold text-sm hover:bg-[#005B45] transition-colors cursor-pointer"
+            >
+              Recharger / Reload
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export function App() {
+  return (
+    <AppErrorBoundary>
+      <AppProvider>
+        <BrowserRouter>
+          <ScrollToTop />
+          <div className="min-h-screen flex flex-col bg-[#F7FAF8] text-[#0F1A17]">
+            <Navbar />
+            <main className="flex-1">
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/domain/:slug" element={<DomainPage />} />
+                <Route path="/education-hub" element={<EducationHubPage />} />
+                <Route path="/chat" element={<ChatPage />} />
+                <Route path="/chat/:providerId" element={<ChatPage />} />
+                <Route path="/auth" element={<AuthPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </main>
+            <Footer />
+
+            {/* Global Interactive Modals */}
+            <DynamicDomainModal />
+            <MobileMoneyModal />
+            <BecomeProviderModal />
+          </div>
+        </BrowserRouter>
+      </AppProvider>
+    </AppErrorBoundary>
+  );
+}
+
+export default App;
