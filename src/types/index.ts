@@ -21,7 +21,70 @@ export interface UserProfile {
   bio?: string | null;
   avatar_url?: string | null;
   preferred_language: Language;
+  is_owner?: boolean;
+  is_verified?: boolean;
+  account_status?: 'active' | 'suspended';
+  last_active_at?: string;
+  owner_notes?: string | null;
   created_at?: string;
+}
+
+export interface MemberDirectoryItem {
+  id: string;
+  full_name: string;
+  role: UserRole;
+  city: string;
+  avatar_url?: string | null;
+  is_verified: boolean;
+  is_owner: boolean;
+  last_active_at?: string;
+}
+
+export interface DirectConversation {
+  id: string;
+  participant_a: string;
+  participant_b: string;
+  participant_a_name: string;
+  participant_b_name: string;
+  last_message: string;
+  last_message_at: string;
+  created_at: string;
+}
+
+export interface DirectMessage {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  sender_name: string;
+  content: string;
+  created_at: string;
+}
+
+export type ActivityEventType =
+  | 'ai_chat'
+  | 'provider_chat'
+  | 'user_chat'
+  | 'order_created'
+  | 'domain_created'
+  | 'domain_visited'
+  | 'exam_viewed'
+  | 'exam_downloaded'
+  | 'provider_registered'
+  | 'auth_signup'
+  | 'auth_login'
+  | 'profile_updated';
+
+export interface UserActivityLog {
+  id: string;
+  user_id?: string | null;
+  user_email?: string | null;
+  user_name?: string | null;
+  session_id: string;
+  event_type: ActivityEventType;
+  domain_slug?: string | null;
+  summary: string;
+  metadata?: Record<string, unknown>;
+  created_at: string;
 }
 
 export interface DomainResource {
@@ -153,5 +216,13 @@ export interface AIMessage {
   role: 'user' | 'assistant';
   content: string;
   created_at: string;
-  context?: Record<string, string>;
+  domain_slug?: string;
+  user_id?: string | null;
+  user_email?: string | null;
+  user_name?: string | null;
+  session_id?: string | null;
+  ai_model?: string | null;
+  usedLiveAI?: boolean;
+  liveWeatherUsed?: boolean;
+  context?: Record<string, unknown>;
 }

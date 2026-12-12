@@ -1,18 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  Activity,
+  Bot,
   Briefcase,
   CheckCircle2,
   CreditCard,
+  Crown,
+  Database,
+  Download,
   LogOut,
   MapPin,
+  MessageCircle,
   PlusCircle,
   Save,
+  Shield,
   User,
+  Users,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { getT } from '../lib/i18n';
 import { CAMEROON_CITIES, formatFCFA, getRoleMeta, USER_ROLES } from '../lib/supabase';
+import { fetchMyUsageSummary, type MyUsageSummary } from '../lib/userDataStore';
 import type { UserRole } from '../types';
 
 export const ProfilePage: React.FC = () => {
@@ -20,8 +29,10 @@ export const ProfilePage: React.FC = () => {
     lang,
     user,
     profile,
+    isOwner,
     orders,
     providers,
+    domains,
     updateProfile,
     signOut,
     setBecomeProviderDomain,
@@ -29,7 +40,7 @@ export const ProfilePage: React.FC = () => {
   const t = getT(lang);
   const navigate = useNavigate();
 
-  const [tab, setTab] = useState<'info' | 'orders' | 'services'>('info');
+  const [tab, setTab] = useState<'info' | 'data' | 'orders' | 'services'>('info');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<UserRole>('client');
   const [city, setCity] = useState('Yaoundé');
@@ -37,6 +48,16 @@ export const ProfilePage: React.FC = () => {
   const [bio, setBio] = useState('');
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+
+  // Stored usage data summary
+  const [usageLoading, setUsageLoading] = useState(false);
+  const [usageData, setUsageData] = useState<MyUsageSummary>({
+    aiMessages: [],
+    directConversations: [],
+    providerConversations: [],
+    activityLogs: [],
+    orders: [],
+  });
 
   useEffect(() => {
     if (profile) {
@@ -47,6 +68,14 @@ export const ProfilePage: React.FC = () => {
       setBio(profile.bio || '');
     }
   }, [profile]);
+
+  useEffect(() => {
+    if (!user) return;
+    setUsageLoading(true);
+    fetchMyUsageSummary(user.id)
+      .then((res) => setUsageData(res))
+      .finally(() => setUsageLoading(false));
+  }, [user, tab]);
 
   if (!user) {
     return (
@@ -85,8 +114,65 @@ export const ProfilePage: React.FC = () => {
     setTimeout(() => setSavedNotice(false), 3000);
   };
 
+  const handleExportMyData = () => {
+    const payload = {
+      exported_at: new Date().toISOString(),
+      platform: 'CAM-E-ECOSYSTEM',
+      profile,
+      orders,
+      my_services: myServices,
+      ai_chat_history: usageData.aiMessages,
+      direct_user_chats: usageData.directConversations,
+      provider_chats: usageData.providerConversations,
+      activity_logs: usageData.activityLogs,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `cam-e-ecosystem-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 pb-24 lg:pb-16 space-y-6">
+      {/* Owner Exclusive Console Shortcut Banner */}
+      {isOwner && (
+        <div className="rounded-3xl bg-gradient-to-r from-slate-950 via-[#0F2C23] to-[#7A0D18] text-white p-5 sm:p-6 shadow-xl border border-[#FCD116]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-[#FCD116] text-slate-950 flex items-center justify-center shrink-0 shadow-lg">
+              <Crown className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FCD116] text-slate-950 uppercase tracking-wider">
+                  {lang === 'fr' ? 'Propriétaire Exclusif' : 'Exclusive App Owner'}
+                </span>
+                <span className="text-xs text-emerald-300 font-mono">{user.email}</span>
+              </div>
+              <h2 className="font-display font-bold text-lg mt-1">
+                {lang === 'fr'
+                  ? 'Console Privilégiée Propriétaire CAM-E-ECOSYSTEM'
+                  : 'CAM-E-ECOSYSTEM Owner Privileged Console'}
+              </h2>
+              <p className="text-xs text-white/80 mt-0.5">
+                {lang === 'fr'
+                  ? 'Accès complet à tous les comptes utilisateurs, profils, discussions IA, chats entre membres, commandes FCFA et journaux d’activité.'
+                  : 'Full privileged access to all user accounts, profiles, AI logs, member chats, FCFA orders, and platform activity streams.'}
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/owner-admin"
+            className="shrink-0 px-5 py-3 rounded-xl bg-[#FCD116] hover:bg-[#f0c500] text-slate-950 font-extrabold text-xs sm:text-sm inline-flex items-center gap-2 shadow-lg transition-colors"
+          >
+            <Shield className="w-4 h-4" />
+            {lang === 'fr' ? 'Ouvrir Owner Console' : 'Open Owner Console'}
+          </Link>
+        </div>
+      )}
+
       {/* Top Profile Banner */}
       <div className="bg-gradient-to-r from-[#005C46] via-[#007A5E] to-[#0B3A2D] text-white rounded-3xl p-6 sm:p-8 shadow-lg">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -95,9 +181,17 @@ export const ProfilePage: React.FC = () => {
               {(fullName || user.email || 'U').slice(0, 1).toUpperCase()}
             </div>
             <div>
-              <h1 className="font-display font-bold text-2xl">
-                {fullName || user.email?.split('@')[0]}
-              </h1>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="font-display font-bold text-2xl">
+                  {fullName || user.email?.split('@')[0]}
+                </h1>
+                {isOwner && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FCD116] text-slate-950 text-[11px] font-extrabold">
+                    <Crown className="w-3 h-3" />
+                    OWNER
+                  </span>
+                )}
+              </div>
               <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-emerald-100">
                 <span className="px-2.5 py-0.5 rounded-full bg-white/15 font-bold text-[#FCD116]">
                   {roleMeta.emoji} {lang === 'fr' ? roleMeta.label_fr : roleMeta.label_en}
@@ -126,11 +220,11 @@ export const ProfilePage: React.FC = () => {
         </div>
 
         {/* Tabs */}
-        <div className="mt-6 flex gap-2 overflow-x-auto">
+        <div className="mt-6 flex gap-2 overflow-x-auto pb-1">
           <button
             type="button"
             onClick={() => setTab('info')}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer ${
+            className={`shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer ${
               tab === 'info' ? 'bg-white text-[#0F1A17]' : 'bg-white/15 text-white hover:bg-white/25'
             }`}
           >
@@ -139,8 +233,19 @@ export const ProfilePage: React.FC = () => {
           </button>
           <button
             type="button"
+            onClick={() => setTab('data')}
+            className={`shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer ${
+              tab === 'data' ? 'bg-[#FCD116] text-slate-950' : 'bg-white/15 text-white hover:bg-white/25'
+            }`}
+          >
+            <Database className="w-4 h-4" />
+            {lang === 'fr' ? 'Mes Données & Historique' : 'My Data & History'} (
+            {usageData.aiMessages.length + usageData.activityLogs.length})
+          </button>
+          <button
+            type="button"
             onClick={() => setTab('orders')}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer ${
+            className={`shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer ${
               tab === 'orders' ? 'bg-white text-[#0F1A17]' : 'bg-white/15 text-white hover:bg-white/25'
             }`}
           >
@@ -150,7 +255,7 @@ export const ProfilePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setTab('services')}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer ${
+            className={`shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer ${
               tab === 'services' ? 'bg-white text-[#0F1A17]' : 'bg-white/15 text-white hover:bg-white/25'
             }`}
           >
@@ -265,7 +370,169 @@ export const ProfilePage: React.FC = () => {
         </form>
       )}
 
-      {/* Tab 2: Mobile Money Orders */}
+      {/* Tab 2: Persisted User Data & Usage History */}
+      {tab === 'data' && (
+        <div className="space-y-5">
+          {/* Storage KPI Cards + JSON Export */}
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display font-bold text-lg text-[#0F1A17] flex items-center gap-2">
+                  <Database className="w-5 h-5 text-[#007A5E]" />
+                  {lang === 'fr'
+                    ? 'Vos Données Sauvegardées sur CAM-E-ECOSYSTEM'
+                    : 'Your Stored Data on CAM-E-ECOSYSTEM'}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {lang === 'fr'
+                    ? 'Toutes vos discussions IA, chats directs avec les membres, messages prestataires, commandes et activités sont automatiquement enregistrés.'
+                    : 'All your AI conversations, direct member chats, provider chats, orders, and activity logs are automatically persisted in your account.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleExportMyData}
+                className="self-start sm:self-center px-4 py-2.5 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-bold text-xs flex items-center gap-2 shadow-sm cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                {lang === 'fr' ? 'Exporter mes données (JSON)' : 'Export my data (JSON)'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200/80">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#005C46]">
+                  <Bot className="w-4 h-4" />
+                  {lang === 'fr' ? 'Messages Super IA' : 'Super AI Messages'}
+                </div>
+                <div className="font-display font-extrabold text-2xl text-[#0F1A17] mt-1">
+                  {usageData.aiMessages.length}
+                </div>
+              </div>
+              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200/80">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                  <Users className="w-4 h-4" />
+                  {lang === 'fr' ? 'Chats Membres' : 'Member Chats'}
+                </div>
+                <div className="font-display font-extrabold text-2xl text-[#0F1A17] mt-1">
+                  {usageData.directConversations.length}
+                </div>
+              </div>
+              <div className="p-4 rounded-2xl bg-sky-50 border border-sky-200/80">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-sky-900">
+                  <MessageCircle className="w-4 h-4" />
+                  {lang === 'fr' ? 'Chats Prestataires' : 'Provider Chats'}
+                </div>
+                <div className="font-display font-extrabold text-2xl text-[#0F1A17] mt-1">
+                  {usageData.providerConversations.length}
+                </div>
+              </div>
+              <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200/80">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-rose-900">
+                  <Activity className="w-4 h-4" />
+                  {lang === 'fr' ? 'Activités enregistrées' : 'Saved Activities'}
+                </div>
+                <div className="font-display font-extrabold text-2xl text-[#0F1A17] mt-1">
+                  {usageData.activityLogs.length}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {usageLoading ? (
+            <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+              {lang === 'fr' ? 'Chargement de votre historique...' : 'Loading your stored history...'}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {/* Recent Super AI Chats */}
+              <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3">
+                <h3 className="font-display font-bold text-base text-[#0F1A17] flex items-center gap-2">
+                  <Bot className="w-4 h-4 text-[#007A5E]" />
+                  {lang === 'fr' ? 'Dernières Discussions Super IA' : 'Recent Super AI Chats'}
+                </h3>
+                {usageData.aiMessages.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-4">
+                    {lang === 'fr'
+                      ? 'Aucune discussion IA enregistrée pour le moment.'
+                      : 'No AI chats saved yet.'}
+                  </p>
+                ) : (
+                  <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                    {usageData.aiMessages.slice(0, 15).map((m) => {
+                      const dom = domains.find((d) => d.slug === m.domain_slug);
+                      return (
+                        <Link
+                          key={m.id}
+                          to={`/domain/${m.domain_slug || 'education'}`}
+                          className="block p-3 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-200/80 transition-colors"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="font-bold text-[#007A5E]">
+                              {m.role === 'user' ? '👤 Moi' : '🤖 Super IA'} •{' '}
+                              {dom ? (lang === 'fr' ? dom.name_fr : dom.name_en) : m.domain_slug}
+                            </span>
+                            <span className="text-slate-400">
+                              {new Date(m.created_at).toLocaleDateString()}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-700 line-clamp-2 mt-1">{m.content}</p>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Activity Timeline & Direct Chats */}
+              <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display font-bold text-base text-[#0F1A17] flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-[#CE1126]" />
+                    {lang === 'fr' ? 'Journal d’Activité & Chats' : 'Activity & Chat Timeline'}
+                  </h3>
+                  <Link to="/chat" className="text-xs font-bold text-[#007A5E] hover:underline">
+                    {lang === 'fr' ? 'Ouvrir Messagerie →' : 'Open Chat →'}
+                  </Link>
+                </div>
+                {usageData.activityLogs.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-4">
+                    {lang === 'fr'
+                      ? 'Vos prochaines actions apparaîtront ici automatiquement.'
+                      : 'Your upcoming actions will be logged here automatically.'}
+                  </p>
+                ) : (
+                  <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                    {usageData.activityLogs.slice(0, 20).map((act) => (
+                      <div
+                        key={act.id}
+                        className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#005C46] uppercase">
+                            {act.event_type.replace('_', ' ')}
+                          </span>
+                          <p className="text-xs text-slate-700 mt-1 break-words">{act.summary}</p>
+                        </div>
+                        <span className="text-[10px] text-slate-400 shrink-0">
+                          {new Date(act.created_at).toLocaleString([], {
+                            day: '2-digit',
+                            month: '2-digit',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab 3: Mobile Money Orders */}
       {tab === 'orders' && (
         <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
           {orders.length === 0 ? (
@@ -300,20 +567,21 @@ export const ProfilePage: React.FC = () => {
                         {ord.payment_method === 'mtn_momo' ? 'MTN MoMo' : 'Orange Money'}
                       </span>
                     </div>
-                    <div className="font-bold text-sm text-slate-900 mt-1.5">
-                      {ord.provider_name} — {ord.service_title}
+                    <div className="font-bold text-sm text-slate-900 mt-1">
+                      {ord.service_title}
                     </div>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      {ord.city} • {new Date(ord.created_at).toLocaleString()}
+                    <div className="text-xs text-slate-500">
+                      {ord.provider_name} • {ord.city} •{' '}
+                      {new Date(ord.created_at).toLocaleDateString()}
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="font-display font-bold text-lg text-[#007A5E]">
+                    <div className="font-display font-extrabold text-lg text-[#007A5E]">
                       {formatFCFA(ord.amount_fcfa, lang)}
                     </div>
-                    <span className="text-[11px] font-bold text-emerald-700">
-                      {t.payment.statusPaid}
-                    </span>
+                    <div className="text-[11px] font-bold text-emerald-700 uppercase">
+                      {ord.status}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -322,7 +590,7 @@ export const ProfilePage: React.FC = () => {
         </div>
       )}
 
-      {/* Tab 3: User Provider Services */}
+      {/* Tab 4: My Published Services */}
       {tab === 'services' && (
         <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
@@ -331,35 +599,30 @@ export const ProfilePage: React.FC = () => {
             </h2>
             <button
               type="button"
-              onClick={() => setBecomeProviderDomain(roleMeta.defaultDomain)}
+              onClick={() => setBecomeProviderDomain('business-commerce')}
               className="px-4 py-2 rounded-xl bg-[#007A5E] text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer"
             >
-              <PlusCircle className="w-4 h-4 text-[#FCD116]" />
-              {t.profile.publishServiceBtn}
+              <PlusCircle className="w-4 h-4" />
+              {lang === 'fr' ? 'Devenir prestataire' : 'Become a provider'}
             </button>
           </div>
-
           {myServices.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500">{t.profile.noServices}</p>
+            <p className="text-sm text-slate-500 py-8 text-center">{t.profile.noServices}</p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {myServices.map((s) => (
-                <Link
-                  key={s.id}
-                  to={`/domain/${s.domain_slug}`}
-                  className="p-4 rounded-2xl border border-slate-200 hover:border-[#007A5E] transition-colors"
+              {myServices.map((p) => (
+                <div
+                  key={p.id}
+                  className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-1.5"
                 >
-                  <div className="font-bold text-sm text-slate-900">{s.name}</div>
-                  <div className="text-xs text-[#007A5E] font-semibold mt-0.5">
-                    {lang === 'fr' ? s.title_fr : s.title_en}
+                  <div className="font-bold text-sm text-slate-900">{p.name}</div>
+                  <div className="text-xs font-semibold text-[#007A5E]">
+                    {lang === 'fr' ? p.title_fr : p.title_en}
                   </div>
-                  <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-                    <span>{s.city}</span>
-                    <span className="font-bold text-slate-900">
-                      {formatFCFA(s.price_fcfa, lang)}
-                    </span>
+                  <div className="text-xs text-slate-500">
+                    {p.city} • {formatFCFA(p.price_fcfa, lang)}
                   </div>
-                </Link>
+                </div>
               ))}
             </div>
           )}

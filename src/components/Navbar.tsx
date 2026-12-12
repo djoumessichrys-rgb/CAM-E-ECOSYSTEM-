@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   BookOpen,
   Compass,
+  Crown,
   Globe,
   Home,
   LogOut,
@@ -16,7 +17,7 @@ import { getT } from '../lib/i18n';
 import { getRoleMeta } from '../lib/supabase';
 
 export const Navbar: React.FC = () => {
-  const { lang, setLang, user, profile, signOut, setDynamicModalOpen, orders } = useApp();
+  const { lang, setLang, user, profile, isOwner, signOut, setDynamicModalOpen, orders } = useApp();
   const t = getT(lang);
   const location = useLocation();
   const navigate = useNavigate();
@@ -95,6 +96,19 @@ export const Navbar: React.FC = () => {
               <Sparkles className="w-4 h-4 text-amber-600" />
               {t.nav.createDomain}
             </button>
+            {isOwner && (
+              <Link
+                to="/owner-admin"
+                className={`ml-1 px-3.5 py-2 rounded-xl text-sm font-extrabold transition-colors flex items-center gap-1.5 shadow-xs ${
+                  isActive('/owner-admin')
+                    ? 'bg-slate-950 text-[#FCD116]'
+                    : 'bg-slate-900 hover:bg-slate-800 text-[#FCD116]'
+                }`}
+              >
+                <Crown className="w-4 h-4" />
+                {lang === 'fr' ? 'Owner' : 'Owner'}
+              </Link>
+            )}
           </nav>
 
           {/* Right Controls: Bilingual FR | EN Toggle + Auth */}
@@ -132,6 +146,15 @@ export const Navbar: React.FC = () => {
 
             {user ? (
               <div className="flex items-center gap-1.5">
+                {isOwner && (
+                  <Link
+                    to="/owner-admin"
+                    title="Owner Console"
+                    className="lg:hidden p-2 rounded-full bg-slate-900 text-[#FCD116] hover:bg-slate-800 shadow-xs"
+                  >
+                    <Crown className="w-4 h-4" />
+                  </Link>
+                )}
                 <Link
                   to="/profile"
                   className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 transition-colors"

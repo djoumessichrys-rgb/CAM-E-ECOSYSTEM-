@@ -1,23 +1,36 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   BadgeCheck,
+  Briefcase,
   CheckCheck,
   CreditCard,
+  Crown,
   MapPin,
   MessageCircle,
   Search,
   Send,
   ShieldCheck,
   Sparkles,
+  Users,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { getT } from '../lib/i18n';
-import { formatFCFA, supabase } from '../lib/supabase';
+import { formatFCFA, getRoleMeta, supabase } from '../lib/supabase';
 import { safeStorage } from '../lib/safeStorage';
+import { logUserActivity } from '../lib/userDataStore';
 import { ProviderAvatar } from '../components/ProviderAvatar';
-import type { ChatMessage, Language, ProviderItem } from '../types';
+import type {
+  ChatMessage,
+  DirectConversation,
+  DirectMessage,
+  Language,
+  MemberDirectoryItem,
+  ProviderItem,
+} from '../types';
+
+const CHAT_STORAGE_KEY = 'cam_e_chats_v1';
 
 interface LocalConversation {
   id: string;
@@ -28,22 +41,20 @@ interface LocalConversation {
   lastMessageAt: string;
 }
 
-const LOCAL_CHATS_KEY = 'cam_e_chats_v1';
-
 function readChats(): Record<string, LocalConversation> {
   try {
-    const raw = safeStorage.getItem(LOCAL_CHATS_KEY);
+    const raw = safeStorage.getItem(CHAT_STORAGE_KEY);
     return raw ? (JSON.parse(raw) as Record<string, LocalConversation>) : {};
   } catch {
     return {};
   }
 }
 
-function saveChats(data: Record<string, LocalConversation>) {
+function saveChats(map: Record<string, LocalConversation>) {
   try {
-    safeStorage.setItem(LOCAL_CHATS_KEY, JSON.stringify(data));
+    safeStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(map));
   } catch {
-    // ignore quota
+    // ignore
   }
 }
 
@@ -52,10 +63,10 @@ function generateProviderAutoReply(provider: ProviderItem, userMsg: string, lang
   const price = formatFCFA(provider.price_fcfa, lang);
   const unit = lang === 'fr' ? provider.price_unit_fr : provider.price_unit_en;
 
-  if (q.includes('tarif') || q.includes('prix') || q.includes('combien') || q.includes('price') || q.includes('rate')) {
+  if (q.includes('prix') || q.includes('tarif') || q.includes('combien') || q.includes('price') || q.includes('cost')) {
     return lang === 'fr'
-      ? `Bonjour ! Merci pour votre message. Mon tarif de base est de **${price} / ${unit}** (${provider.city}${provider.neighborhood ? `, ${provider.neighborhood}` : ''}). Vous pouvez cliquer directement sur « Commander (MoMo/OM) » en haut pour réserver via MTN MoMo ou Orange Money !`
-      : `Hello! Thank you for reaching out. My standard rate is **${price} / ${unit}** (${provider.city}). You can click "Order (MoMo/OM)" at the top anytime to book safely with MTN MoMo or Orange Money!`;
+      ? `Bonjour ! Mon tarif de base est de ${price} / ${unit}. Le paiement peut se faire directement via MTN MoMo ou Orange Money avec le bouton « Commander » en haut de ce chat. Souhaitez-vous réserver un créneau ?`
+      : `Hello! My base rate is ${price} / ${unit}. You can pay securely via MTN MoMo or Orange Money using the "Order" button at the top of this chat. Would you like to book a slot?`;
   }
 
   if (q.includes('disponible') || q.includes('available') || q.includes('semaine') || q.includes('demain')) {
@@ -66,8 +77,8 @@ function generateProviderAutoReply(provider: ProviderItem, userMsg: string, lang
 
   if (q.includes('momo') || q.includes('orange') || q.includes('payer') || q.includes('commande') || q.includes('order')) {
     return lang === 'fr'
-      ? `Parfait ! Cliquez sur le bouton vert « Commander (MoMo/OM) » juste en haut de cette conversation : vous recevrez instantanément votre reçu officiel CAM-E-ECOSYSTEM et je valide votre rendez-vous immédiatement.`
-      : `Awesome! Tap the "Order (MoMo/OM)" button right at the top of this chat — you'll get an instant CAM-E-ECOSYSTEM receipt and I will confirm your slot immediately.`;
+      ? `Parfait ! Cliquez sur le bouton jaune « Commander (MoMo/OM) » juste en haut de cette conversation : vous recevrez instantanément votre reçu officiel CAM-E-ECOSYSTEM et je valide votre rendez-vous immédiatement.`
+      : `Awesome! Tap the yellow "Order (MoMo/OM)" button right at the top of this chat — you'll get an instant CAM-E-ECOSYSTEM receipt and I will confirm your slot immediately.`;
   }
 
   return lang === 'fr'
@@ -93,6 +104,10 @@ export const ChatPage: React.FC = () => {
   } = useApp();
   const t = getT(lang);
 
+  // Mode: 'providers' (marketplace chat) vs 'members' (real-time user-to-user chat)
+  const [chatTab, setChatTab] = useState<'providers' | 'members'>(providerId ? 'providers' : 'providers');
+
+  // --- Provider Chat State ---
   const [chatsMap, setChatsMap] = useState<Record<string, LocalConversation>>(() => readChats());
   const [activeProviderId, setActiveProviderId] = useState<string | null>(providerId || null);
   const [searchConv, setSearchConv] = useState('');
@@ -100,11 +115,227 @@ export const ChatPage: React.FC = () => {
   const [typingProvider, setTypingProvider] = useState(false);
   const [supabaseConvIds, setSupabaseConvIds] = useState<Record<string, string>>({});
 
+  // --- Direct User-to-User Chat State ---
+  const [members, setMembers] = useState<MemberDirectoryItem[]>([]);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [directConvs, setDirectConvs] = useState<DirectConversation[]>([]);
+  const [activeMember, setActiveMember] = useState<MemberDirectoryItem | null>(null);
+  const [activeDirectConvId, setActiveDirectConvId] = useState<string | null>(null);
+  const [directMessages, setDirectMessages] = useState<DirectMessage[]>([]);
+  const [directDraft, setDirectDraft] = useState('');
+  const [sendingDirect, setSendingDirect] = useState(false);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Load safe member directory + user's existing direct conversations
+  const loadMembersAndDirectConvs = useCallback(async () => {
+    setMembersLoading(true);
+    try {
+      const { data: dirData } = await supabase.rpc('list_member_directory');
+      if (Array.isArray(dirData)) {
+        const filtered = (dirData as MemberDirectoryItem[]).filter((m) => m.id !== user?.id);
+        setMembers(filtered);
+      }
+
+      if (user) {
+        const { data: convData } = await supabase
+          .from('direct_conversations')
+          .select('*')
+          .or(`participant_a.eq.${user.id},participant_b.eq.${user.id}`)
+          .order('last_message_at', { ascending: false });
+        if (Array.isArray(convData)) {
+          setDirectConvs(convData as DirectConversation[]);
+        }
+      }
+    } catch {
+      // ignore offline
+    } finally {
+      setMembersLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    loadMembersAndDirectConvs();
+  }, [loadMembersAndDirectConvs]);
+
+  // Open or create a direct conversation with a selected member
+  const openDirectChat = useCallback(
+    async (member: MemberDirectoryItem) => {
+      setActiveMember(member);
+      setActiveProviderId(null);
+      setChatTab('members');
+
+      if (!user) {
+        setActiveDirectConvId(null);
+        setDirectMessages([]);
+        return;
+      }
+
+      const [uA, uB] = user.id < member.id ? [user.id, member.id] : [member.id, user.id];
+
+      const existing = directConvs.find((c) => c.participant_a === uA && c.participant_b === uB);
+      let convId = existing?.id || null;
+
+      if (!convId) {
+        const { data: created } = await supabase
+          .from('direct_conversations')
+          .upsert(
+            {
+              participant_a: uA,
+              participant_b: uB,
+              participant_a_name:
+                uA === user.id ? profile?.full_name || user.email || 'Membre' : member.full_name,
+              participant_b_name:
+                uB === user.id ? profile?.full_name || user.email || 'Membre' : member.full_name,
+            },
+            { onConflict: 'participant_a,participant_b' }
+          )
+          .select()
+          .single();
+
+        if (created) {
+          convId = created.id;
+          setDirectConvs((prev) => [
+            created as DirectConversation,
+            ...prev.filter((c) => c.id !== created.id),
+          ]);
+        }
+      }
+
+      setActiveDirectConvId(convId);
+      if (convId) {
+        const { data: msgs } = await supabase
+          .from('direct_messages')
+          .select('*')
+          .eq('conversation_id', convId)
+          .order('created_at', { ascending: true })
+          .limit(100);
+        setDirectMessages((msgs as DirectMessage[]) || []);
+      } else {
+        setDirectMessages([]);
+      }
+    },
+    [directConvs, profile?.full_name, user]
+  );
+
+  // Realtime subscription on active direct conversation
+  useEffect(() => {
+    if (!activeDirectConvId || !user) return;
+    const channel = supabase
+      .channel(`direct-chat-${activeDirectConvId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'direct_messages',
+          filter: `conversation_id=eq.${activeDirectConvId}`,
+        },
+        (payload) => {
+          const newMsg = payload.new as DirectMessage;
+          setDirectMessages((prev) =>
+            prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg]
+          );
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [activeDirectConvId, user]);
+
+  const handleSendDirect = async () => {
+    const text = directDraft.trim();
+    if (!text || !user || !activeMember || sendingDirect) return;
+
+    setSendingDirect(true);
+    setDirectDraft('');
+
+    try {
+      let convId = activeDirectConvId;
+      if (!convId) {
+        const [uA, uB] = user.id < activeMember.id ? [user.id, activeMember.id] : [activeMember.id, user.id];
+        const { data: created } = await supabase
+          .from('direct_conversations')
+          .upsert(
+            {
+              participant_a: uA,
+              participant_b: uB,
+              participant_a_name:
+                uA === user.id ? profile?.full_name || user.email || 'Membre' : activeMember.full_name,
+              participant_b_name:
+                uB === user.id ? profile?.full_name || user.email || 'Membre' : activeMember.full_name,
+              last_message: text,
+              last_message_at: new Date().toISOString(),
+            },
+            { onConflict: 'participant_a,participant_b' }
+          )
+          .select()
+          .single();
+        if (created) {
+          convId = created.id;
+          setActiveDirectConvId(convId);
+        }
+      }
+
+      if (convId) {
+        const senderName = profile?.full_name || user.email?.split('@')[0] || 'Membre';
+        const { data: inserted } = await supabase
+          .from('direct_messages')
+          .insert({
+            conversation_id: convId,
+            sender_id: user.id,
+            sender_name: senderName,
+            content: text,
+          })
+          .select()
+          .single();
+
+        await supabase
+          .from('direct_conversations')
+          .update({
+            last_message: text,
+            last_message_at: new Date().toISOString(),
+          })
+          .eq('id', convId);
+
+        if (inserted) {
+          setDirectMessages((prev) =>
+            prev.some((m) => m.id === inserted.id) ? prev : [...prev, inserted as DirectMessage]
+          );
+        }
+
+        setDirectConvs((prev) => {
+          const exists = prev.find((c) => c.id === convId);
+          if (exists) {
+            return [
+              { ...exists, last_message: text, last_message_at: new Date().toISOString() },
+              ...prev.filter((c) => c.id !== convId),
+            ];
+          }
+          return prev;
+        });
+
+        logUserActivity({
+          userId: user.id,
+          userEmail: user.email ?? profile?.email ?? null,
+          userName: senderName,
+          eventType: 'user_chat',
+          summary: `Message direct à ${activeMember.full_name}: "${text.slice(0, 100)}"`,
+          metadata: { recipientId: activeMember.id, recipientName: activeMember.full_name },
+        });
+      }
+    } finally {
+      setSendingDirect(false);
+    }
+  };
 
   // Open provider passed via URL /chat/:providerId
   useEffect(() => {
     if (!providerId) return;
+    setChatTab('providers');
+    setActiveMember(null);
     setActiveProviderId(providerId);
     const prov = providers.find((p) => p.id === providerId);
     if (!prov) return;
@@ -139,7 +370,7 @@ export const ChatPage: React.FC = () => {
     });
   }, [lang, providerId, providers]);
 
-  // Load persisted Supabase conversations when authenticated
+  // Load persisted Supabase provider conversations when authenticated
   useEffect(() => {
     if (!user) return;
     let mounted = true;
@@ -239,7 +470,7 @@ export const ChatPage: React.FC = () => {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [activeConversation?.messages.length, typingProvider]);
+  }, [activeConversation?.messages.length, directMessages.length, typingProvider]);
 
   const conversationList = useMemo(() => {
     const q = searchConv.toLowerCase().trim();
@@ -260,6 +491,14 @@ export const ChatPage: React.FC = () => {
           new Date(b.conv.lastMessageAt).getTime() - new Date(a.conv.lastMessageAt).getTime()
       );
   }, [chatsMap, providers, searchConv]);
+
+  const filteredMembers = useMemo(() => {
+    const q = searchConv.toLowerCase().trim();
+    if (!q) return members;
+    return members.filter((m) =>
+      `${m.full_name} ${m.city} ${m.role}`.toLowerCase().includes(q)
+    );
+  }, [members, searchConv]);
 
   const persistMessageToSupabase = async (
     prov: ProviderItem,
@@ -319,11 +558,12 @@ export const ChatPage: React.FC = () => {
     setDraft('');
     const pid = activeProvider.id;
     const now = new Date().toISOString();
+    const senderName = profile?.full_name || user?.email?.split('@')[0] || 'Moi';
     const userMessage: ChatMessage = {
       id: `m-${Date.now()}`,
       conversation_id: pid,
       sender_type: 'user',
-      sender_name: profile?.full_name || user?.email?.split('@')[0] || 'Moi',
+      sender_name: senderName,
       content: text,
       message_type: 'text',
       created_at: now,
@@ -348,6 +588,15 @@ export const ChatPage: React.FC = () => {
     });
 
     persistMessageToSupabase(activeProvider, userMessage);
+    logUserActivity({
+      userId: user?.id ?? null,
+      userEmail: user?.email ?? profile?.email ?? null,
+      userName: senderName,
+      eventType: 'provider_chat',
+      domainSlug: activeProvider.domain_slug,
+      summary: `Message à ${activeProvider.name}: "${text.slice(0, 100)}"`,
+      metadata: { providerId: activeProvider.id, providerName: activeProvider.name },
+    });
 
     // Realistic provider response
     setTypingProvider(true);
@@ -387,13 +636,15 @@ export const ChatPage: React.FC = () => {
   const formatTime = (iso: string) =>
     new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+  const hasActivePane = Boolean(activeProvider || activeMember);
+
   return (
     <div className="max-w-7xl mx-auto px-0 sm:px-6 py-0 sm:py-6 pb-20 lg:pb-8">
       <div className="bg-white sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 h-[calc(100vh-132px)] sm:h-[78vh] min-h-[540px]">
-        {/* Left Sidebar: Conversations List */}
+        {/* Left Sidebar: Providers + Registered Members Tabs */}
         <aside
           className={`lg:col-span-4 border-r border-slate-200 flex flex-col bg-white ${
-            activeProvider ? 'hidden lg:flex' : 'flex'
+            hasActivePane ? 'hidden lg:flex' : 'flex'
           }`}
         >
           <div className="bg-[#007A5E] text-white px-5 py-4">
@@ -406,17 +657,51 @@ export const ChatPage: React.FC = () => {
                 <p className="text-xs text-emerald-100 mt-0.5">{t.chat.subtitle}</p>
               </div>
               <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-white/15">
-                {conversationList.length}
+                {chatTab === 'providers' ? conversationList.length : members.length}
               </span>
             </div>
 
-            <div className="mt-3 relative">
+            {/* Dual Mode Switcher: Providers vs Members (User-to-User Direct Chat) */}
+            <div className="mt-3 grid grid-cols-2 gap-1.5 bg-black/20 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setChatTab('providers')}
+                className={`py-1.5 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  chatTab === 'providers'
+                    ? 'bg-white text-[#007A5E] shadow-xs'
+                    : 'text-emerald-100 hover:bg-white/10'
+                }`}
+              >
+                <Briefcase className="w-3.5 h-3.5" />
+                {lang === 'fr' ? 'Prestataires' : 'Providers'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setChatTab('members')}
+                className={`py-1.5 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  chatTab === 'members'
+                    ? 'bg-[#FCD116] text-slate-950 shadow-xs'
+                    : 'text-emerald-100 hover:bg-white/10'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                {lang === 'fr' ? 'Membres' : 'Users'} ({members.length})
+              </button>
+            </div>
+
+            <div className="mt-2.5 relative">
               <Search className="w-4 h-4 text-emerald-200 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchConv}
                 onChange={(e) => setSearchConv(e.target.value)}
-                placeholder={t.chat.searchPlaceholder}
+                placeholder={
+                  chatTab === 'providers'
+                    ? t.chat.searchPlaceholder
+                    : lang === 'fr'
+                    ? 'Rechercher un membre (nom, ville, rôle)...'
+                    : 'Search a member (name, city, role)...'
+                }
                 className="w-full pl-9 pr-3 py-2 rounded-xl bg-white/15 placeholder:text-emerald-100/80 text-white text-xs outline-none focus:bg-white/20"
               />
             </div>
@@ -424,84 +709,159 @@ export const ChatPage: React.FC = () => {
 
           {!user && (
             <div className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-[11px] text-amber-900 font-medium flex items-center justify-between gap-2">
-              <span>{t.chat.loginTip}</span>
+              <span>
+                {chatTab === 'members'
+                  ? lang === 'fr'
+                    ? 'Connectez-vous pour discuter en direct avec les membres.'
+                    : 'Sign in to chat live with other members.'
+                  : t.chat.loginTip}
+              </span>
               <Link to="/auth" className="font-bold text-[#007A5E] underline shrink-0">
                 {t.nav.login}
               </Link>
             </div>
           )}
 
+          {/* Sidebar List Content */}
           <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-            {conversationList.length === 0 ? (
-              <div className="p-6 text-center space-y-4">
-                <div className="w-14 h-14 rounded-full bg-emerald-50 text-[#007A5E] flex items-center justify-center mx-auto">
-                  <MessageCircle className="w-7 h-7" />
-                </div>
-                <div>
-                  <p className="font-bold text-sm text-slate-800">{t.chat.noConversations}</p>
-                  <p className="text-xs text-slate-500 mt-1">{t.chat.noConversationsDesc}</p>
-                </div>
+            {chatTab === 'providers' ? (
+              conversationList.length === 0 ? (
+                <div className="p-6 text-center space-y-4">
+                  <div className="w-14 h-14 rounded-full bg-emerald-50 text-[#007A5E] flex items-center justify-center mx-auto">
+                    <MessageCircle className="w-7 h-7" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-sm text-slate-800">{t.chat.noConversations}</p>
+                    <p className="text-xs text-slate-500 mt-1">{t.chat.noConversationsDesc}</p>
+                  </div>
 
-                {/* Quick Starter Providers */}
-                <div className="pt-2 text-left space-y-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    {lang === 'fr' ? 'Démarrer un chat rapide :' : 'Quick start a chat:'}
-                  </p>
-                  {providers.slice(0, 4).map((p) => (
+                  <div className="pt-2 text-left space-y-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      {lang === 'fr' ? 'Démarrer un chat rapide :' : 'Quick start a chat:'}
+                    </p>
+                    {providers.slice(0, 4).map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => navigate(`/chat/${p.id}`)}
+                        className="w-full p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 flex items-center gap-2.5 text-left transition-colors cursor-pointer"
+                      >
+                        <ProviderAvatar src={p.avatar_url} name={p.name} size="sm" online={p.is_online} />
+                        <div className="min-w-0 flex-1">
+                          <div className="font-bold text-xs text-slate-900 truncate">{p.name}</div>
+                          <div className="text-[11px] text-slate-500 truncate">
+                            {p.city} • {formatFCFA(p.price_fcfa, lang)}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                conversationList.map(({ conv, provider }) => {
+                  const selected = provider.id === activeProviderId && !activeMember;
+                  const dom = domains.find((d) => d.slug === provider.domain_slug);
+                  return (
                     <button
-                      key={p.id}
+                      key={provider.id}
                       type="button"
-                      onClick={() => navigate(`/chat/${p.id}`)}
-                      className="w-full p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 flex items-center gap-2.5 text-left transition-colors cursor-pointer"
+                      onClick={() => {
+                        setActiveMember(null);
+                        setActiveProviderId(provider.id);
+                        navigate(`/chat/${provider.id}`);
+                      }}
+                      className={`w-full px-4 py-3.5 flex items-start gap-3 text-left transition-colors cursor-pointer ${
+                        selected ? 'bg-emerald-50/90 border-l-4 border-[#007A5E]' : 'hover:bg-slate-50'
+                      }`}
                     >
-                      <ProviderAvatar src={p.avatar_url} name={p.name} size="sm" online={p.is_online} />
+                      <ProviderAvatar
+                        src={provider.avatar_url}
+                        name={provider.name}
+                        size="sm"
+                        online={provider.is_online}
+                      />
                       <div className="min-w-0 flex-1">
-                        <div className="font-bold text-xs text-slate-900 truncate">{p.name}</div>
-                        <div className="text-[11px] text-slate-500 truncate">
-                          {p.city} • {formatFCFA(p.price_fcfa, lang)}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-sm text-slate-900 truncate">
+                            {provider.name}
+                          </span>
+                          <span className="text-[10px] text-slate-400 shrink-0">
+                            {formatTime(conv.lastMessageAt)}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600 truncate mt-0.5">{conv.lastMessage}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100/80 text-[#005C46]">
+                            {dom ? (lang === 'fr' ? dom.name_fr : dom.name_en) : provider.domain_slug}
+                          </span>
+                          <span className="text-[10px] text-slate-400">{provider.city}</span>
                         </div>
                       </div>
                     </button>
-                  ))}
+                  );
+                })
+              )
+            ) : membersLoading ? (
+              <div className="p-8 text-center text-xs text-slate-500">
+                {lang === 'fr' ? 'Chargement des membres...' : 'Loading members...'}
+              </div>
+            ) : filteredMembers.length === 0 ? (
+              <div className="p-6 text-center space-y-3">
+                <div className="w-14 h-14 rounded-full bg-emerald-50 text-[#007A5E] flex items-center justify-center mx-auto">
+                  <Users className="w-7 h-7" />
                 </div>
+                <p className="font-bold text-sm text-slate-800">
+                  {lang === 'fr' ? 'Aucun autre membre trouvé' : 'No other members found'}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {lang === 'fr'
+                    ? 'Invitez vos amis ou partenaires à créer un compte sur CAM-E-ECOSYSTEM pour discuter en temps réel !'
+                    : 'Invite friends or partners to sign up on CAM-E-ECOSYSTEM to chat in real time!'}
+                </p>
               </div>
             ) : (
-              conversationList.map(({ conv, provider }) => {
-                const selected = provider.id === activeProviderId;
-                const dom = domains.find((d) => d.slug === provider.domain_slug);
+              filteredMembers.map((m) => {
+                const selected = activeMember?.id === m.id;
+                const existingConv = directConvs.find(
+                  (c) =>
+                    (c.participant_a === user?.id && c.participant_b === m.id) ||
+                    (c.participant_b === user?.id && c.participant_a === m.id)
+                );
+                const roleMeta = getRoleMeta(m.role);
                 return (
                   <button
-                    key={provider.id}
+                    key={m.id}
                     type="button"
-                    onClick={() => {
-                      setActiveProviderId(provider.id);
-                      navigate(`/chat/${provider.id}`);
-                    }}
+                    onClick={() => openDirectChat(m)}
                     className={`w-full px-4 py-3.5 flex items-start gap-3 text-left transition-colors cursor-pointer ${
                       selected ? 'bg-emerald-50/90 border-l-4 border-[#007A5E]' : 'hover:bg-slate-50'
                     }`}
                   >
-                    <ProviderAvatar
-                      src={provider.avatar_url}
-                      name={provider.name}
-                      size="sm"
-                      online={provider.is_online}
-                    />
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#007A5E] to-[#005C46] text-white font-display font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
+                      {m.full_name.slice(0, 2).toUpperCase()}
+                    </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-sm text-slate-900 truncate">
-                          {provider.name}
+                        <span className="font-bold text-sm text-slate-900 truncate flex items-center gap-1">
+                          {m.full_name}
+                          {m.is_owner && <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" />}
+                          {m.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-[#007A5E] shrink-0" />}
                         </span>
-                        <span className="text-[10px] text-slate-400 shrink-0">
-                          {formatTime(conv.lastMessageAt)}
-                        </span>
+                        {existingConv?.last_message_at && (
+                          <span className="text-[10px] text-slate-400 shrink-0">
+                            {formatTime(existingConv.last_message_at)}
+                          </span>
+                        )}
                       </div>
-                      <p className="text-xs text-slate-600 truncate mt-0.5">{conv.lastMessage}</p>
+                      <p className="text-xs text-slate-600 truncate mt-0.5">
+                        {existingConv?.last_message ||
+                          (lang === 'fr' ? 'Cliquez pour démarrer une discussion' : 'Tap to start a chat')}
+                      </p>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100/80 text-[#005C46]">
-                          {dom ? (lang === 'fr' ? dom.name_fr : dom.name_en) : provider.domain_slug}
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200">
+                          {roleMeta.emoji} {lang === 'fr' ? roleMeta.label_fr : roleMeta.label_en}
                         </span>
-                        <span className="text-[10px] text-slate-400">{provider.city}</span>
+                        <span className="text-[10px] text-slate-400">{m.city}</span>
                       </div>
                     </div>
                   </button>
@@ -511,27 +871,178 @@ export const ChatPage: React.FC = () => {
           </div>
         </aside>
 
-        {/* Right Pane: WhatsApp-style Active Conversation */}
+        {/* Right Pane: Active Provider OR Direct Member Conversation */}
         <section
           className={`lg:col-span-8 flex flex-col ${
-            !activeProvider ? 'hidden lg:flex' : 'flex'
+            !hasActivePane ? 'hidden lg:flex' : 'flex'
           }`}
         >
-          {!activeProvider ? (
+          {activeMember ? (
+            <>
+              {/* Direct User-to-User Chat Header */}
+              <div className="bg-[#00664E] text-white px-4 py-3 flex items-center justify-between gap-2 shadow-sm">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setActiveMember(null)}
+                    className="lg:hidden p-1.5 rounded-lg hover:bg-white/15 cursor-pointer"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                  </button>
+                  <div className="w-10 h-10 rounded-full bg-[#FCD116] text-slate-950 font-display font-extrabold text-sm flex items-center justify-center shrink-0">
+                    {activeMember.full_name.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold text-sm truncate">{activeMember.full_name}</span>
+                      {activeMember.is_owner && <Crown className="w-4 h-4 text-[#FCD116] shrink-0" />}
+                      {activeMember.is_verified && (
+                        <BadgeCheck className="w-4 h-4 text-[#FCD116] shrink-0" />
+                      )}
+                    </div>
+                    <div className="text-[11px] text-emerald-100 flex items-center gap-2 truncate">
+                      <span>
+                        {lang === 'fr'
+                          ? getRoleMeta(activeMember.role).label_fr
+                          : getRoleMeta(activeMember.role).label_en}
+                      </span>
+                      <span>•</span>
+                      <span className="inline-flex items-center gap-0.5">
+                        <MapPin className="w-3 h-3" />
+                        {activeMember.city}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold shrink-0">
+                  {lang === 'fr' ? 'Chat Direct • Sauvegardé' : 'Direct Chat • Saved'}
+                </span>
+              </div>
+
+              {!user ? (
+                <div className="flex-1 chat-wallpaper flex items-center justify-center p-8 text-center">
+                  <div className="max-w-sm bg-white rounded-3xl p-6 shadow-lg border border-slate-200 space-y-3">
+                    <Users className="w-10 h-10 text-[#007A5E] mx-auto" />
+                    <h3 className="font-display font-bold text-base text-slate-900">
+                      {lang === 'fr'
+                        ? `Discutez avec ${activeMember.full_name}`
+                        : `Chat with ${activeMember.full_name}`}
+                    </h3>
+                    <p className="text-xs text-slate-600">
+                      {lang === 'fr'
+                        ? 'Connectez-vous ou créez votre compte CAM-E-ECOSYSTEM pour envoyer et conserver vos messages privés.'
+                        : 'Sign in or create your CAM-E-ECOSYSTEM account to send and store private messages.'}
+                    </p>
+                    <Link
+                      to="/auth"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#007A5E] text-white font-bold text-xs"
+                    >
+                      {t.nav.login}
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex-1 overflow-y-auto chat-wallpaper p-4 space-y-3">
+                    {directMessages.length === 0 ? (
+                      <div className="flex justify-center pt-8">
+                        <div className="bg-white/90 px-4 py-2.5 rounded-2xl border border-slate-200 text-xs text-slate-600 text-center max-w-xs shadow-xs">
+                          {lang === 'fr'
+                            ? `Démarrez votre conversation privée avec ${activeMember.full_name}. Tous vos échanges sont enregistrés dans votre compte.`
+                            : `Start your private conversation with ${activeMember.full_name}. All messages are safely saved to your account.`}
+                        </div>
+                      </div>
+                    ) : (
+                      directMessages.map((msg) => {
+                        const isMine = msg.sender_id === user.id;
+                        return (
+                          <div
+                            key={msg.id}
+                            className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}
+                          >
+                            <div
+                              className={`max-w-[82%] sm:max-w-[70%] rounded-2xl px-3.5 py-2.5 shadow-xs text-sm ${
+                                isMine
+                                  ? 'bg-[#D9FDD3] text-[#111B21] rounded-tr-xs'
+                                  : 'bg-white text-[#111B21] rounded-tl-xs'
+                              }`}
+                            >
+                              {!isMine && (
+                                <div className="text-[10px] font-bold text-[#007A5E] mb-0.5">
+                                  {msg.sender_name}
+                                </div>
+                              )}
+                              <p className="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                              <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-slate-500">
+                                <span>{formatTime(msg.created_at)}</span>
+                                {isMine && <CheckCheck className="w-3.5 h-3.5 text-sky-500" />}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                    <div ref={messagesEndRef} />
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleSendDirect();
+                    }}
+                    className="p-3 bg-[#F0F2F5] flex items-center gap-2 border-t border-slate-200"
+                  >
+                    <input
+                      type="text"
+                      value={directDraft}
+                      onChange={(e) => setDirectDraft(e.target.value)}
+                      placeholder={
+                        lang === 'fr'
+                          ? `Écrire un message à ${activeMember.full_name}...`
+                          : `Message ${activeMember.full_name}...`
+                      }
+                      className="flex-1 px-4 py-2.5 rounded-full bg-white border border-slate-200 text-sm text-slate-900 outline-none focus:border-[#007A5E]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!directDraft.trim() || sendingDirect}
+                      className="w-11 h-11 rounded-full bg-[#007A5E] hover:bg-[#005C46] disabled:opacity-40 text-white flex items-center justify-center shadow-md cursor-pointer shrink-0"
+                    >
+                      <Send className="w-4 h-4" />
+                    </button>
+                  </form>
+                </>
+              )}
+            </>
+          ) : !activeProvider ? (
             <div className="flex-1 chat-wallpaper flex items-center justify-center p-8 text-center">
               <div className="max-w-sm bg-white/95 backdrop-blur-md rounded-3xl p-7 shadow-lg border border-emerald-900/10 space-y-3">
                 <div className="w-14 h-14 rounded-2xl bg-[#007A5E] text-[#FCD116] flex items-center justify-center mx-auto">
                   <MessageCircle className="w-7 h-7" />
                 </div>
                 <h2 className="font-display font-bold text-lg text-[#0F1A17]">{t.chat.title}</h2>
-                <p className="text-xs text-slate-600 leading-relaxed">{t.chat.noConversationsDesc}</p>
-                <Link
-                  to="/"
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#007A5E] text-white font-bold text-xs"
-                >
-                  <Sparkles className="w-4 h-4 text-[#FCD116]" />
-                  {t.chat.browseDomains}
-                </Link>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {lang === 'fr'
+                    ? 'Discutez avec les prestataires vérifiés OU directement avec les membres inscrits sur CAM-E-ECOSYSTEM. Chaque conversation est sauvegardée.'
+                    : 'Chat with verified providers OR directly with registered CAM-E-ECOSYSTEM members. Every conversation is securely saved.'}
+                </p>
+                <div className="flex flex-wrap justify-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setChatTab('members')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FCD116] text-slate-950 font-bold text-xs cursor-pointer"
+                  >
+                    <Users className="w-4 h-4" />
+                    {lang === 'fr' ? 'Voir les membres' : 'Browse members'}
+                  </button>
+                  <Link
+                    to="/"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#007A5E] text-white font-bold text-xs"
+                  >
+                    <Sparkles className="w-4 h-4 text-[#FCD116]" />
+                    {t.chat.browseDomains}
+                  </Link>
+                </div>
               </div>
             </div>
           ) : (

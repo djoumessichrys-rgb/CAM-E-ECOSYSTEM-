@@ -12,6 +12,7 @@ import { EducationHubPage } from './pages/EducationHubPage';
 import { ChatPage } from './pages/ChatPage';
 import { AuthPage } from './pages/AuthPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { OwnerAdminPage } from './pages/OwnerAdminPage';
 
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
@@ -81,6 +82,7 @@ export function App() {
                 <Route path="/chat/:providerId" element={<ChatPage />} />
                 <Route path="/auth" element={<AuthPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/owner-admin" element={<OwnerAdminPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </main>

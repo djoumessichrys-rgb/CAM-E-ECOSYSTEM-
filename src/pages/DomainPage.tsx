@@ -19,6 +19,7 @@ import {
 import { useApp } from '../contexts/AppContext';
 import { getT } from '../lib/i18n';
 import { CAMEROON_CITIES, formatFCFA, slugifyDomain } from '../lib/supabase';
+import { logUserActivity } from '../lib/userDataStore';
 import { DomainIcon } from '../components/DomainIcon';
 import { DomainAIAssistant } from '../components/DomainAIAssistant';
 import { ProviderAvatar } from '../components/ProviderAvatar';
@@ -29,6 +30,8 @@ export const DomainPage: React.FC = () => {
   const navigate = useNavigate();
   const {
     lang,
+    user,
+    profile,
     domains,
     providers,
     exams,
@@ -72,12 +75,22 @@ export const DomainPage: React.FC = () => {
     }
   }, [autoGenerating, createOrGetDynamicDomain, domain, navigate, slug]);
 
-  // Reset tab when switching domains
+  // Reset tab when switching domains & record domain visit activity
   useEffect(() => {
     setActiveTab('ai');
     setCityFilter('all');
     setProviderSearch('');
-  }, [slug]);
+    if (domain) {
+      logUserActivity({
+        userId: user?.id ?? null,
+        userEmail: user?.email ?? profile?.email ?? null,
+        userName: profile?.full_name ?? null,
+        eventType: 'domain_visited',
+        domainSlug: domain.slug,
+        summary: `Consultation du domaine : ${domain.name_fr}`,
+      });
+    }
+  }, [slug, domain?.slug]);
 
   const domainProviders = useMemo(() => {
     if (!domain) return [];

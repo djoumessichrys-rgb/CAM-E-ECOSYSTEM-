@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import type { User } from '@supabase/supabase-js';
 import { supabase, slugifyDomain } from '../lib/supabase';
 import { safeStorage } from '../lib/safeStorage';
+import { isOwnerAccount, logUserActivity } from '../lib/userDataStore';
 import { FALLBACK_DOMAINS, FALLBACK_EXAMS, FALLBACK_PROVIDERS } from '../data/fallbackData';
 import { generateDynamicDomainBundle } from '../lib/dynamicDomainGenerator';
 import type {
@@ -57,6 +58,7 @@ interface AppContextValue {
   toggleLang: () => void;
   user: User | null;
   profile: UserProfile | null;
+  isOwner: boolean;
   authLoading: boolean;
   supabaseConnected: boolean;
   domains: DomainItem[];
@@ -308,23 +310,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             preferred_language: lang,
           };
           await supabase.from('profiles').upsert(newProfile);
-          setProfile(newProfile);
+          await fetchUserProfile(data.user);
+          logUserActivity({
+            userId: data.user.id,
+            userEmail: payload.email.trim(),
+            userName: payload.full_name.trim(),
+            eventType: 'auth_signup',
+            summary: `Inscription (${payload.role}, ${payload.city})`,
+            metadata: { role: payload.role, city: payload.city },
+          });
         }
         return { error: null };
       } catch (err) {
         return { error: err instanceof Error ? err.message : 'Erreur réseau Supabase' };
       }
     },
-    [lang]
+    [fetchUserProfile, lang]
   );
 
   const signIn = useCallback(async (email: string, password: string): Promise<{ error: string | null }> => {
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
       if (error) return { error: error.message };
+      if (data.user) {
+        logUserActivity({
+          userId: data.user.id,
+          userEmail: data.user.email,
+          userName: data.user.user_metadata?.full_name || data.user.email,
+          eventType: 'auth_login',
+          summary: `Connexion au compte`,
+        });
+      }
       return { error: null };
     } catch (err) {
       return { error: err instanceof Error ? err.message : 'Erreur réseau Supabase' };
@@ -361,6 +380,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             updated_at: new Date().toISOString(),
           });
         if (error) return { error: error.message };
+        logUserActivity({
+          userId: user.id,
+          userEmail: updated.email || user.email,
+          userName: updated.full_name,
+          eventType: 'profile_updated',
+          summary: `Profil mis à jour (${updated.role}, ${updated.city})`,
+        });
         return { error: null };
       } catch (err) {
         return { error: err instanceof Error ? err.message : 'Update failed' };
@@ -498,9 +524,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return [...prev, ...additions];
       });
 
+      logUserActivity({
+        userId: user?.id ?? null,
+        userEmail: user?.email ?? profile?.email ?? null,
+        userName: profile?.full_name ?? null,
+        eventType: 'domain_created',
+        domainSlug: savedDomain.slug,
+        summary: `Nouveau domaine créé : ${savedDomain.name_fr}`,
+      });
+
       return savedDomain;
     },
-    [domains, user]
+    [domains, profile, user]
   );
 
   const addProvider = useCallback(
@@ -571,9 +606,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setProviders((prev) => [finalProvider, ...prev]);
       const localCustom = readLocalJson<ProviderItem[]>(LOCAL_CUSTOM_PROVIDERS_KEY, []);
       safeStorage.setItem(LOCAL_CUSTOM_PROVIDERS_KEY, JSON.stringify([finalProvider, ...localCustom]));
+      logUserActivity({
+        userId: user?.id ?? null,
+        userEmail: user?.email ?? profile?.email ?? null,
+        userName: profile?.full_name ?? finalProvider.name,
+        eventType: 'provider_registered',
+        domainSlug: finalProvider.domain_slug,
+        summary: `Prestataire publié : ${finalProvider.name} (${finalProvider.price_fcfa} FCFA)`,
+      });
       return { provider: finalProvider, error: null };
     },
-    [user]
+    [profile, user]
   );
 
   const createOrder = useCallback(
@@ -644,9 +687,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return next;
       });
       setLastOrderNotification(savedOrder);
+      logUserActivity({
+        userId: user?.id ?? null,
+        userEmail: user?.email ?? profile?.email ?? null,
+        userName: savedOrder.customer_name,
+        eventType: 'order_created',
+        domainSlug: savedOrder.domain_slug,
+        summary: `Commande ${savedOrder.reference} — ${savedOrder.amount_fcfa} FCFA (${savedOrder.provider_name})`,
+        metadata: { reference: savedOrder.reference, method: savedOrder.payment_method, amount_fcfa: savedOrder.amount_fcfa },
+      });
       return savedOrder;
     },
-    [lang, user]
+    [lang, profile, user]
   );
 
   const incrementExamDownload = useCallback(async (examId: string) => {
@@ -655,6 +707,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     const target = exams.find((e) => e.id === examId);
     if (!target) return;
+    logUserActivity({
+      userId: user?.id ?? null,
+      userEmail: user?.email ?? profile?.email ?? null,
+      userName: profile?.full_name ?? null,
+      eventType: 'exam_downloaded',
+      domainSlug: 'education',
+      summary: `Épreuve téléchargée : ${target.title_fr}`,
+      metadata: { examId, examType: target.exam_type, year: target.year },
+    });
     try {
       await supabase
         .from('exams')
@@ -663,7 +724,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {
       // ignore offline
     }
-  }, [exams]);
+  }, [exams, profile, user]);
+
+  const isOwner = isOwnerAccount(profile, user?.email);
 
   return (
     <AppContext.Provider
@@ -673,6 +736,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleLang,
         user,
         profile,
+        isOwner,
         authLoading,
         supabaseConnected,
         domains,
