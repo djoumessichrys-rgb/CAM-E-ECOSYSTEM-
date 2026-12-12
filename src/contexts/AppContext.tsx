@@ -154,7 +154,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .single();
 
       if (!error && data) {
-        setProfile(data as UserProfile);
+        const fetched = data as UserProfile;
+        if (fetched.account_status === 'suspended' && !isOwnerAccount(fetched, u.email)) {
+          await supabase.auth.signOut();
+          setUser(null);
+          setProfile(null);
+          return;
+        }
+        setProfile(fetched);
         return;
       }
       // Fallback create profile if trigger didn't run yet
@@ -336,6 +343,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       if (error) return { error: error.message };
       if (data.user) {
+        const { data: profCheck } = await supabase
+          .from('profiles')
+          .select('account_status, is_owner, email')
+          .eq('id', data.user.id)
+          .single();
+        if (
+          profCheck?.account_status === 'suspended' &&
+          !isOwnerAccount(profCheck as UserProfile, data.user.email)
+        ) {
+          await supabase.auth.signOut();
+          setUser(null);
+          setProfile(null);
+          return {
+            error:
+              lang === 'fr'
+                ? 'Ce compte a été suspendu. Contactez le support CAM-E-ECOSYSTEM.'
+                : 'This account has been suspended. Please contact CAM-E-ECOSYSTEM support.',
+          };
+        }
         logUserActivity({
           userId: data.user.id,
           userEmail: data.user.email,
@@ -348,7 +374,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (err) {
       return { error: err instanceof Error ? err.message : 'Erreur réseau Supabase' };
     }
-  }, []);
+  }, [lang]);
 
   const signOut = useCallback(async () => {
     try {
@@ -726,7 +752,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [exams, profile, user]);
 
-  const isOwner = isOwnerAccount(profile, user?.email);
+  const isOwner = !authLoading && Boolean(user) && isOwnerAccount(profile, user?.email);
 
   return (
     <AppContext.Provider

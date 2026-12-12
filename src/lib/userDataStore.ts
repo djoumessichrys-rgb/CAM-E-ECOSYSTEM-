@@ -16,9 +16,28 @@ const LOCAL_AI_PREFIX = 'cam_e_ai_history_v2_';
 
 export const OWNER_EMAIL = 'djoumessichrys@gmail.com';
 
-export function isOwnerAccount(profile?: UserProfile | null, email?: string | null): boolean {
-  const e = (profile?.email || email || '').trim().toLowerCase();
-  return Boolean(profile?.is_owner) || e === OWNER_EMAIL;
+export function isOwnerAccount(profile?: UserProfile | null, authEmail?: string | null): boolean {
+  const sessionEmail = (authEmail || '').trim().toLowerCase();
+  if (!sessionEmail || sessionEmail !== OWNER_EMAIL) return false;
+  if (profile && profile.email && profile.email.trim().toLowerCase() !== OWNER_EMAIL) return false;
+  return true;
+}
+
+export async function deleteUserAccountAsOwner(
+  targetUserId: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { error } = await supabase.rpc('owner_delete_user_account', {
+      target_user_id: targetUserId,
+    });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Erreur lors de la suppression du compte',
+    };
+  }
 }
 
 export function getAppSessionId(): string {

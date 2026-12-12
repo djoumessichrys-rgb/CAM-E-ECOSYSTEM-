@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { AppProvider } from './contexts/AppContext';
+import { AppProvider, useApp } from './contexts/AppContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { DynamicDomainModal } from './components/DynamicDomainModal';
@@ -12,7 +12,21 @@ import { EducationHubPage } from './pages/EducationHubPage';
 import { ChatPage } from './pages/ChatPage';
 import { AuthPage } from './pages/AuthPage';
 import { ProfilePage } from './pages/ProfilePage';
-import { OwnerAdminPage } from './pages/OwnerAdminPage';
+
+const LazyOwnerAdminPage = React.lazy(() =>
+  import('./pages/OwnerAdminPage').then((mod) => ({ default: mod.OwnerAdminPage }))
+);
+
+const HiddenOwnerRoute: React.FC = () => {
+  const { user, isOwner, authLoading } = useApp();
+  if (authLoading) return null;
+  if (!user || !isOwner) return <Navigate to="/" replace />;
+  return (
+    <Suspense fallback={null}>
+      <LazyOwnerAdminPage />
+    </Suspense>
+  );
+};
 
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
@@ -82,7 +96,7 @@ export function App() {
                 <Route path="/chat/:providerId" element={<ChatPage />} />
                 <Route path="/auth" element={<AuthPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
-                <Route path="/owner-admin" element={<OwnerAdminPage />} />
+                <Route path="/owner-admin" element={<HiddenOwnerRoute />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </main>

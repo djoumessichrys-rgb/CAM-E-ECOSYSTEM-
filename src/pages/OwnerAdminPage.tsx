@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import {
   Activity,
   AlertOctagon,
+  AlertTriangle,
   BadgeCheck,
   Bot,
   CheckCircle2,
@@ -10,7 +11,6 @@ import {
   Crown,
   Download,
   Eye,
-  Lock,
   Mail,
   MapPin,
   MessageCircle,
@@ -18,16 +18,15 @@ import {
   RefreshCw,
   Search,
   Shield,
-  ShieldAlert,
+  Trash2,
   UserCheck,
   UserX,
   Users,
   X,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
-import { getT } from '../lib/i18n';
 import { formatFCFA, getRoleMeta, supabase, USER_ROLES } from '../lib/supabase';
-import { OWNER_EMAIL } from '../lib/userDataStore';
+import { deleteUserAccountAsOwner, OWNER_EMAIL } from '../lib/userDataStore';
 import type {
   AIMessage,
   ChatMessage,
@@ -51,7 +50,6 @@ interface ProviderConvRow {
 
 export const OwnerAdminPage: React.FC = () => {
   const { lang, user, isOwner, domains, providers } = useApp();
-  const t = getT(lang);
 
   const [activeTab, setActiveTab] = useState<
     'overview' | 'users' | 'ai' | 'chats' | 'orders' | 'activity'
@@ -86,6 +84,11 @@ export const OwnerAdminPage: React.FC = () => {
   const [editNotes, setEditNotes] = useState('');
   const [savingUser, setSavingUser] = useState(false);
   const [saveToast, setSaveToast] = useState<string | null>(null);
+
+  // Permanent User Removal Modal State
+  const [deleteTarget, setDeleteTarget] = useState<UserProfile | null>(null);
+  const [deletingUser, setDeletingUser] = useState(false);
+  const [globalNotice, setGlobalNotice] = useState<string | null>(null);
 
   const loadAllOwnerData = useCallback(async () => {
     if (!user || !isOwner) {
@@ -268,63 +271,60 @@ export const OwnerAdminPage: React.FC = () => {
     return map;
   }, [allProfiles]);
 
-  // --- SECURITY GATE 1: Not authenticated ---
-  if (!user) {
-    return (
-      <div className="max-w-lg mx-auto px-4 py-20 text-center space-y-5">
-        <div className="w-16 h-16 rounded-2xl bg-slate-900 text-[#FCD116] flex items-center justify-center mx-auto shadow-lg">
-          <Lock className="w-8 h-8" />
-        </div>
-        <h1 className="font-display font-bold text-2xl text-[#0F1A17]">
-          {lang === 'fr' ? 'Espace Propriétaire Privé' : 'Private Owner Console'}
-        </h1>
-        <p className="text-sm text-slate-600">
-          {lang === 'fr'
-            ? 'Cet espace d’administration privilégié est strictement réservé au propriétaire de CAM-E-ECOSYSTEM. Veuillez vous connecter avec le compte propriétaire.'
-            : 'This privileged administration console is strictly restricted to the owner of CAM-E-ECOSYSTEM. Please sign in with the owner account.'}
-        </p>
-        <Link
-          to="/auth"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#007A5E] text-white font-bold text-sm shadow-md"
-        >
-          <Shield className="w-4 h-4" />
-          {t.nav.login}
-        </Link>
-      </div>
-    );
-  }
+  const handleConfirmDeleteUser = async () => {
+    if (!deleteTarget || deletingUser) return;
+    setDeletingUser(true);
+    setErrorMsg(null);
+    try {
+      const result = await deleteUserAccountAsOwner(deleteTarget.id);
+      if (!result.ok) {
+        setErrorMsg(
+          result.error ||
+            (lang === 'fr'
+              ? 'Échec de la suppression du compte.'
+              : 'Failed to delete user account.')
+        );
+        return;
+      }
 
-  // --- SECURITY GATE 2: Logged in, but NOT the Exclusive Owner ---
-  if (!isOwner) {
-    return (
-      <div className="max-w-lg mx-auto px-4 py-20 text-center space-y-5">
-        <div className="w-16 h-16 rounded-2xl bg-rose-100 text-[#CE1126] border border-rose-200 flex items-center justify-center mx-auto shadow-sm">
-          <ShieldAlert className="w-8 h-8" />
-        </div>
-        <h1 className="font-display font-bold text-2xl text-[#CE1126]">
-          {lang === 'fr' ? 'Accès Strictement Refusé' : 'Access Strictly Denied'}
-        </h1>
-        <p className="text-sm text-slate-600 leading-relaxed">
-          {lang === 'fr'
-            ? `Votre compte (${user.email}) ne dispose pas des privilèges Propriétaire. L’accès aux comptes et données des autres utilisateurs est exclusivement verrouillé pour le propriétaire de l’application au niveau de la base de données PostgreSQL.`
-            : `Your account (${user.email}) does not hold Owner privileges. Access to other users' accounts and data is strictly locked to the application owner at the PostgreSQL database RLS level.`}
-        </p>
-        <div className="flex justify-center gap-3">
-          <Link
-            to="/profile"
-            className="px-5 py-2.5 rounded-xl bg-[#007A5E] text-white font-bold text-xs"
-          >
-            {t.nav.profile}
-          </Link>
-          <Link
-            to="/"
-            className="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs"
-          >
-            {t.nav.home}
-          </Link>
-        </div>
-      </div>
-    );
+      const deletedId = deleteTarget.id;
+      const deletedEmail = (deleteTarget.email || '').toLowerCase();
+      setAllProfiles((prev) => prev.filter((p) => p.id !== deletedId));
+      setAllAiMessages((prev) =>
+        prev.filter(
+          (m) =>
+            m.user_id !== deletedId && (m.user_email || '').toLowerCase() !== deletedEmail
+        )
+      );
+      setAllDirectConvs((prev) =>
+        prev.filter((c) => c.participant_a !== deletedId && c.participant_b !== deletedId)
+      );
+      setAllDirectMsgs((prev) => prev.filter((m) => m.sender_id !== deletedId));
+      setAllProviderConvs((prev) => prev.filter((c) => c.user_id !== deletedId));
+      setAllOrders((prev) => prev.filter((o) => o.user_id !== deletedId));
+      setAllActivities((prev) =>
+        prev.filter(
+          (a) =>
+            a.user_id !== deletedId && (a.user_email || '').toLowerCase() !== deletedEmail
+        )
+      );
+
+      if (selectedUser?.id === deletedId) setSelectedUser(null);
+      setDeleteTarget(null);
+      setGlobalNotice(
+        lang === 'fr'
+          ? `Le compte "${deleteTarget.full_name}" (${deleteTarget.email}) et toutes ses données ont été supprimés définitivement.`
+          : `Account "${deleteTarget.full_name}" (${deleteTarget.email}) and all associated data have been permanently deleted.`
+      );
+      setTimeout(() => setGlobalNotice(null), 5000);
+    } finally {
+      setDeletingUser(false);
+    }
+  };
+
+  // --- STEALTH SECURITY GATE: Silent redirect for anyone except the exclusive owner ---
+  if (!user || !isOwner) {
+    return <Navigate to="/" replace />;
   }
 
   // --- Selected User Dossier Data ---
@@ -451,6 +451,22 @@ export const OwnerAdminPage: React.FC = () => {
           })}
         </div>
       </div>
+
+      {globalNotice && (
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#005C46] text-xs font-bold flex items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            {globalNotice}
+          </span>
+          <button
+            type="button"
+            onClick={() => setGlobalNotice(null)}
+            className="p-1 hover:bg-emerald-100 rounded-lg cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {errorMsg && (
         <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
@@ -696,14 +712,30 @@ export const OwnerAdminPage: React.FC = () => {
                         </span>
                       </td>
                       <td className="py-3 px-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => openUserDossier(p)}
-                          className="px-3 py-1.5 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          {lang === 'fr' ? 'Ouvrir & Gérer' : 'Inspect & Manage'}
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openUserDossier(p)}
+                            className="px-3 py-1.5 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            {lang === 'fr' ? 'Ouvrir & Gérer' : 'Inspect & Manage'}
+                          </button>
+                          {!p.is_owner && (p.email || '').toLowerCase() !== OWNER_EMAIL && (
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(p)}
+                              title={
+                                lang === 'fr'
+                                  ? 'Supprimer définitivement ce compte'
+                                  : 'Permanently delete this user account'
+                              }
+                              className="p-1.5 rounded-xl bg-rose-50 hover:bg-[#CE1126] text-[#CE1126] hover:text-white border border-rose-200 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -1210,6 +1242,34 @@ export const OwnerAdminPage: React.FC = () => {
                 </div>
               </div>
 
+              {/* Danger Zone: Permanent Account Deletion (never shown for Owner's own account) */}
+              {!selectedUser.is_owner &&
+                (selectedUser.email || '').toLowerCase() !== OWNER_EMAIL && (
+                  <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h4 className="font-display font-bold text-xs text-[#CE1126] flex items-center gap-1.5">
+                        <AlertTriangle className="w-4 h-4" />
+                        {lang === 'fr'
+                          ? 'Supprimer définitivement ce compte utilisateur'
+                          : 'Permanently Remove This User Account'}
+                      </h4>
+                      <p className="text-[11px] text-rose-900/80 mt-0.5">
+                        {lang === 'fr'
+                          ? 'Efface le compte Auth, le profil, les chats, les messages IA, les commandes et tout l’historique.'
+                          : 'Permanently erases the Auth login, profile, chats, AI history, orders, and activity logs.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(selectedUser)}
+                      className="shrink-0 px-4 py-2 rounded-xl bg-[#CE1126] hover:bg-[#A50D1E] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      {lang === 'fr' ? 'Supprimer le compte' : 'Remove Account'}
+                    </button>
+                  </div>
+                )}
+
               {/* User Data Summary Stats */}
               <div className="grid grid-cols-4 gap-2 text-center">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
@@ -1287,6 +1347,74 @@ export const OwnerAdminPage: React.FC = () => {
                     ))}
                   </div>
                 )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CONFIRM PERMANENT ACCOUNT DELETION MODAL */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-rose-200 overflow-hidden">
+            <div className="bg-[#CE1126] text-white px-6 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <AlertTriangle className="w-5 h-5 text-[#FCD116]" />
+                <h3 className="font-display font-bold text-base">
+                  {lang === 'fr'
+                    ? 'Confirmer la suppression définitive'
+                    : 'Confirm Permanent Account Deletion'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={deletingUser}
+                onClick={() => setDeleteTarget(null)}
+                className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 space-y-1">
+                <div className="font-bold text-sm text-slate-900">{deleteTarget.full_name}</div>
+                <div className="text-xs font-mono text-rose-800">{deleteTarget.email}</div>
+                <div className="text-xs text-slate-600">
+                  {deleteTarget.city} • {deleteTarget.role}
+                </div>
+              </div>
+
+              <p className="text-xs text-slate-600 leading-relaxed">
+                {lang === 'fr'
+                  ? 'Cette action est irréversible. Le compte de cet utilisateur (connexion Supabase Auth, profil, conversations directes, chats prestataires, historique Super IA, commandes et journaux d’activité) sera entièrement supprimé de CAM-E-ECOSYSTEM.'
+                  : 'This action is irreversible. This user account (Supabase Auth login, profile, direct chats, provider chats, Super AI history, orders, and activity logs) will be completely erased from CAM-E-ECOSYSTEM.'}
+              </p>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={deletingUser}
+                  onClick={() => setDeleteTarget(null)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
+                >
+                  {lang === 'fr' ? 'Annuler' : 'Cancel'}
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingUser}
+                  onClick={handleConfirmDeleteUser}
+                  className="px-5 py-2.5 rounded-xl bg-[#CE1126] hover:bg-[#A50D1E] disabled:opacity-50 text-white font-extrabold text-xs inline-flex items-center gap-1.5 shadow-md cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  {deletingUser
+                    ? lang === 'fr'
+                      ? 'Suppression...'
+                      : 'Deleting...'
+                    : lang === 'fr'
+                    ? 'Supprimer définitivement'
+                    : 'Delete Permanently'}
+                </button>
               </div>
             </div>
           </div>

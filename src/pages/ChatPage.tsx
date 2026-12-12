@@ -6,7 +6,6 @@ import {
   Briefcase,
   CheckCheck,
   CreditCard,
-  Crown,
   MapPin,
   MessageCircle,
   Search,
@@ -844,7 +843,6 @@ export const ChatPage: React.FC = () => {
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-sm text-slate-900 truncate flex items-center gap-1">
                           {m.full_name}
-                          {m.is_owner && <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" />}
                           {m.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-[#007A5E] shrink-0" />}
                         </span>
                         {existingConv?.last_message_at && (
@@ -895,7 +893,6 @@ export const ChatPage: React.FC = () => {
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-sm truncate">{activeMember.full_name}</span>
-                      {activeMember.is_owner && <Crown className="w-4 h-4 text-[#FCD116] shrink-0" />}
                       {activeMember.is_verified && (
                         <BadgeCheck className="w-4 h-4 text-[#FCD116] shrink-0" />
                       )}
