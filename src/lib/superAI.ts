@@ -257,7 +257,7 @@ async function callOpenAIEndpoint(
         model,
         messages,
         temperature: 0.55,
-        max_tokens: 1400,
+        max_tokens: 1800,
       }),
     });
     clearTimeout(timer);
@@ -479,29 +479,30 @@ export async function askSuperDomainAI(params: {
 
   const followUps = generateFollowUpChips(domain, lang);
 
-  // TIER 1: Browser-Direct EU OVHcloud AI Endpoints (uses EACH user's own IP = 20+ RPM per user, 1-3s!)
-  const ovhPool = [
-    'Mistral-Small-3.2-24B-Instruct-2506',
+  // TIER 1: Browser-Direct EU OVHcloud Fast Frontier Models (uses EACH user's own IP, 1-3s latency!)
+  // Prioritize ultra-fast pure instruction models first (zero hidden-thinking overhead)
+  const fastOvhModels = [
     'Meta-Llama-3_3-70B-Instruct',
+    'Mistral-Small-3.2-24B-Instruct-2506',
     'Qwen2.5-VL-72B-Instruct',
+    'DeepSeek-V4.1-Flash-1017',
     'gemma-4-26b-a4b',
-    'gpt-oss-120b',
-    'gpt-oss-20b',
-    'Qwen3.5-9B',
   ];
-  const start = Math.floor(Math.random() * ovhPool.length);
-  const pickedOvh = [
-    ovhPool[start],
-    ovhPool[(start + 1) % ovhPool.length],
-    ovhPool[(start + 2) % ovhPool.length],
+  const start = Math.floor(Math.random() * 3); // always start from the top 3 blazing-fast models
+  const orderedOvh = [
+    fastOvhModels[start],
+    fastOvhModels[(start + 1) % 3],
+    fastOvhModels[(start + 2) % 3],
+    fastOvhModels[3],
+    fastOvhModels[4],
   ];
 
-  for (const model of pickedOvh) {
+  for (const model of orderedOvh.slice(0, 3)) {
     const res = await callOpenAIEndpoint(
       'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',
       model,
       chatMessages,
-      12000
+      10000
     );
     if (res) {
       return {
@@ -516,14 +517,15 @@ export async function askSuperDomainAI(params: {
     }
   }
 
-  // TIER 2: Browser-Direct Kilo Free Router (user's own IP, ~200 req/hr!)
-  const kiloRes = await callOpenAIEndpoint(
-    'https://api.kilo.ai/api/gateway/chat/completions',
-    'reflection/beam-contributor',
-    chatMessages,
-    18000
-  );
-  if (kiloRes) {
+  // TIER 2 + TIER 3 IN PARALLEL (fastest responder wins immediately!)
+  const tryKiloDirect = async (): Promise<SuperAIResponse> => {
+    const kiloRes = await callOpenAIEndpoint(
+      'https://api.kilo.ai/api/gateway/chat/completions',
+      'reflection/beam-contributor',
+      chatMessages,
+      18000
+    );
+    if (!kiloRes) throw new Error('kilo_unavailable');
     return {
       reply: kiloRes.reply,
       usedLiveAI: true,
@@ -533,44 +535,69 @@ export async function askSuperDomainAI(params: {
       weatherSummary: weatherRes?.badgeText || null,
       followUps,
     };
-  }
+  };
 
-  // TIER 3: Server-side Supabase Edge Function (supports optional owner API keys + independent server IP!)
-  try {
+  const trySupabaseEdge = async (): Promise<SuperAIResponse> => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 18000);
-    const edgeRes = await fetch(`${SUPABASE_URL}/functions/v1/super-domain-ai`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        systemPrompt,
-        messages: [...recentMsgs, { role: 'user', content: userMessage.slice(0, 2400) }],
-        domainSlug: domain.slug,
-        userCity: ctx.userCity || '',
-      }),
-    });
-    clearTimeout(timer);
-    if (edgeRes.ok) {
+    const timer = setTimeout(() => controller.abort(), 20000);
+    try {
+      const edgeRes = await fetch(`${SUPABASE_URL}/functions/v1/super-domain-ai`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          systemPrompt,
+          messages: [...recentMsgs, { role: 'user', content: userMessage.slice(0, 2400) }],
+          domainSlug: domain.slug,
+          userCity: ctx.userCity || '',
+        }),
+      });
+      clearTimeout(timer);
+      if (!edgeRes.ok) throw new Error('edge_http_error');
       const data = await edgeRes.json();
-      if (data?.usedLiveAI && data?.reply) {
+      if (!data?.usedLiveAI || !data?.reply) throw new Error('edge_no_reply');
+      return {
+        reply: String(data.reply),
+        usedLiveAI: true,
+        provider: String(data.provider || 'edge-ai'),
+        model: String(data.model || 'super-ai'),
+        liveWeatherUsed: Boolean(weatherRes || data.liveWeatherUsed),
+        weatherSummary: weatherRes?.badgeText || null,
+        followUps,
+      };
+    } catch (e) {
+      clearTimeout(timer);
+      throw e;
+    }
+  };
+
+  try {
+    return await Promise.any([tryKiloDirect(), trySupabaseEdge()]);
+  } catch {
+    // One last attempt on remaining fast OVH models before offline engine
+    for (const model of orderedOvh.slice(3)) {
+      const res = await callOpenAIEndpoint(
+        'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',
+        model,
+        chatMessages,
+        10000
+      );
+      if (res) {
         return {
-          reply: String(data.reply),
+          reply: res.reply,
           usedLiveAI: true,
-          provider: String(data.provider || 'edge-ai'),
-          model: String(data.model || 'super-ai'),
-          liveWeatherUsed: Boolean(weatherRes || data.liveWeatherUsed),
+          provider: 'super-ai-eu',
+          model: res.model,
+          liveWeatherUsed: Boolean(weatherRes),
           weatherSummary: weatherRes?.badgeText || null,
           followUps,
         };
       }
     }
-  } catch {
-    // Fall through cleanly to local computational & domain Super AI engine
   }
 
   // TIER 4: Offline / Zero-Failure Local Computational + Deep Domain Engine
