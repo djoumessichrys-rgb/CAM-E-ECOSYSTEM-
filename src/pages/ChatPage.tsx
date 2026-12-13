@@ -11,12 +11,15 @@ import {
   Eye,
   MapPin,
   MessageCircle,
+  Mic,
   Radio,
   RotateCcw,
   Search,
   Send,
   ShieldCheck,
+  Smile,
   Sparkles,
+  Sticker,
   Users,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
@@ -32,10 +35,22 @@ import {
   isUserOnline,
   markDirectConversationRead,
   sendDirectChatMessage,
+  uploadChatVoiceNote,
 } from '../lib/socialHub';
+import {
+  formatAudioTime,
+  getStickerPreviewText,
+  type ChatStickerDef,
+} from '../lib/chatStickersAndEmojis';
 import { ProviderAvatar } from '../components/ProviderAvatar';
 import { UserAvatar } from '../components/UserAvatar';
 import { UserProfileModal } from '../components/UserProfileModal';
+import {
+  EmojiStickerPicker,
+  StickerBubble,
+  VoiceMessagePlayer,
+  VoiceRecorderBar,
+} from '../components/ChatMediaWidgets';
 import {
   CreateStatusModal,
   StatusStrip,
@@ -162,9 +177,33 @@ export const ChatPage: React.FC = () => {
   const [createStatusOpen, setCreateStatusOpen] = useState(false);
   const [viewerGroupIndex, setViewerGroupIndex] = useState<number | null>(null);
 
+  // --- Voice Discussion + Emoji & Sticker Picker State ---
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerTab, setPickerTab] = useState<'emojis' | 'stickers'>('emojis');
+  const [recordingVoice, setRecordingVoice] = useState(false);
+
+  const directInputRef = useRef<HTMLInputElement>(null);
+  const providerInputRef = useRef<HTMLInputElement>(null);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeDirectConvRef = useRef<string | null>(null);
   activeDirectConvRef.current = activeDirectConvId;
+
+  // Reset picker & voice recorder cleanly when switching active chats
+  useEffect(() => {
+    setPickerOpen(false);
+    setRecordingVoice(false);
+  }, [activeMember?.id, activeProviderId]);
+
+  const togglePicker = (targetTab: 'emojis' | 'stickers') => {
+    setRecordingVoice(false);
+    if (pickerOpen && pickerTab === targetTab) {
+      setPickerOpen(false);
+    } else {
+      setPickerTab(targetTab);
+      setPickerOpen(true);
+    }
+  };
 
   // Tick every 30s so "last seen Xm ago" & online fallback stay fresh
   const [, setNowTick] = useState(0);
@@ -552,6 +591,214 @@ export const ChatPage: React.FC = () => {
       });
     } finally {
       setSendingDirect(false);
+    }
+  };
+
+  // Send a rich Sticker in Direct Member Chat
+  const handleSendDirectSticker = async (sticker: ChatStickerDef) => {
+    if (!user || !activeMember || sendingDirect) return;
+    setDirectError(null);
+    setSendingDirect(true);
+
+    const senderName = profile?.full_name || user.email?.split('@')[0] || 'Membre';
+    const previewText = getStickerPreviewText(sticker, lang);
+    const tempId = `temp-stk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const optimisticMsg: DirectMessage = {
+      id: tempId,
+      conversation_id: activeDirectConvId || 'pending',
+      sender_id: user.id,
+      sender_name: senderName,
+      content: previewText,
+      message_type: 'sticker',
+      sticker_id: sticker.id,
+      created_at: new Date().toISOString(),
+      _sending: true,
+    };
+
+    setDirectMessages((prev) => [...prev, optimisticMsg]);
+
+    try {
+      const result = await sendDirectChatMessage({
+        senderId: user.id,
+        senderName,
+        recipientId: activeMember.id,
+        content: previewText,
+        messageType: 'sticker',
+        stickerId: sticker.id,
+        existingConversationId: activeDirectConvId,
+      });
+
+      if (result.error || !result.message) {
+        setDirectError(
+          result.error ||
+            (lang === 'fr' ? "Échec de l'envoi du sticker." : 'Failed to send sticker.')
+        );
+        setDirectMessages((prev) => prev.filter((m) => m.id !== tempId));
+        return;
+      }
+
+      const savedMsg = result.message;
+      const confirmedConvId = savedMsg.conversation_id;
+      if (!activeDirectConvId || activeDirectConvId !== confirmedConvId) {
+        setActiveDirectConvId(confirmedConvId);
+      }
+
+      setDirectMessages((prev) => {
+        if (prev.some((m) => m.id === savedMsg.id)) {
+          return prev.filter((m) => m.id !== tempId);
+        }
+        return prev.map((m) => (m.id === tempId ? savedMsg : m));
+      });
+
+      setDirectConvs((prev) => {
+        const exists = prev.find((c) => c.id === confirmedConvId);
+        if (exists) {
+          return [
+            { ...exists, last_message: previewText, last_message_at: savedMsg.created_at },
+            ...prev.filter((c) => c.id !== confirmedConvId),
+          ];
+        }
+        if (result.conversation) {
+          return [
+            {
+              ...result.conversation,
+              last_message: previewText,
+              last_message_at: savedMsg.created_at,
+            },
+            ...prev,
+          ];
+        }
+        return prev;
+      });
+    } finally {
+      setSendingDirect(false);
+    }
+  };
+
+  // Send a Voice Note in Direct Member Chat
+  const handleSendDirectVoice = async (
+    audioBlob: Blob,
+    durationSec: number,
+    mimeType: string
+  ) => {
+    if (!user || !activeMember) {
+      setRecordingVoice(false);
+      return;
+    }
+
+    setDirectError(null);
+    const senderName = profile?.full_name || user.email?.split('@')[0] || 'Membre';
+    const previewText =
+      lang === 'fr'
+        ? `🎤 Message vocal (${formatAudioTime(durationSec)})`
+        : `🎤 Voice message (${formatAudioTime(durationSec)})`;
+    const localBlobUrl = URL.createObjectURL(audioBlob);
+    const tempId = `temp-voice-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+    const optimisticMsg: DirectMessage = {
+      id: tempId,
+      conversation_id: activeDirectConvId || 'pending',
+      sender_id: user.id,
+      sender_name: senderName,
+      content: previewText,
+      message_type: 'voice',
+      media_url: localBlobUrl,
+      audio_duration: durationSec,
+      created_at: new Date().toISOString(),
+      _sending: true,
+    };
+
+    setDirectMessages((prev) => [...prev, optimisticMsg]);
+    setRecordingVoice(false);
+
+    try {
+      const uploaded = await uploadChatVoiceNote(user.id, audioBlob, mimeType);
+      if (uploaded.error || !uploaded.url) {
+        setDirectError(
+          uploaded.error ||
+            (lang === 'fr'
+              ? "Échec du téléversement du message vocal."
+              : 'Failed to upload voice message.')
+        );
+        setDirectMessages((prev) => prev.filter((m) => m.id !== tempId));
+        URL.revokeObjectURL(localBlobUrl);
+        return;
+      }
+
+      const result = await sendDirectChatMessage({
+        senderId: user.id,
+        senderName,
+        recipientId: activeMember.id,
+        content: previewText,
+        messageType: 'voice',
+        mediaUrl: uploaded.url,
+        audioDuration: durationSec,
+        existingConversationId: activeDirectConvId,
+      });
+
+      URL.revokeObjectURL(localBlobUrl);
+
+      if (result.error || !result.message) {
+        setDirectError(
+          result.error ||
+            (lang === 'fr'
+              ? "Échec de l'envoi du message vocal."
+              : 'Failed to send voice message.')
+        );
+        setDirectMessages((prev) => prev.filter((m) => m.id !== tempId));
+        return;
+      }
+
+      const savedMsg = result.message;
+      const confirmedConvId = savedMsg.conversation_id;
+      if (!activeDirectConvId || activeDirectConvId !== confirmedConvId) {
+        setActiveDirectConvId(confirmedConvId);
+      }
+
+      setDirectMessages((prev) => {
+        if (prev.some((m) => m.id === savedMsg.id)) {
+          return prev.filter((m) => m.id !== tempId);
+        }
+        return prev.map((m) => (m.id === tempId ? savedMsg : m));
+      });
+
+      setDirectConvs((prev) => {
+        const exists = prev.find((c) => c.id === confirmedConvId);
+        if (exists) {
+          return [
+            { ...exists, last_message: previewText, last_message_at: savedMsg.created_at },
+            ...prev.filter((c) => c.id !== confirmedConvId),
+          ];
+        }
+        if (result.conversation) {
+          return [
+            {
+              ...result.conversation,
+              last_message: previewText,
+              last_message_at: savedMsg.created_at,
+            },
+            ...prev,
+          ];
+        }
+        return prev;
+      });
+
+      logUserActivity({
+        userId: user.id,
+        userEmail: user.email ?? profile?.email ?? null,
+        userName: senderName,
+        eventType: 'user_chat',
+        summary: `Message vocal (${formatAudioTime(durationSec)}) à ${activeMember.full_name}`,
+        metadata: { recipientId: activeMember.id, durationSec },
+      });
+    } catch {
+      URL.revokeObjectURL(localBlobUrl);
+      setDirectMessages((prev) => prev.filter((m) => m.id !== tempId));
+      setDirectError(
+        lang === 'fr'
+          ? "Erreur lors de l'envoi du message vocal."
+          : 'Error sending voice message.'
+      );
     }
   };
 
@@ -962,6 +1209,176 @@ export const ChatPage: React.FC = () => {
       setTypingProvider(false);
       persistMessageToSupabase(activeProvider, replyMsg);
     }, 950);
+  };
+
+  // Send Sticker in Provider Chat
+  const handleSendProviderSticker = async (sticker: ChatStickerDef) => {
+    if (!activeProvider) return;
+    const pid = activeProvider.id;
+    const now = new Date().toISOString();
+    const senderName = profile?.full_name || user?.email?.split('@')[0] || 'Moi';
+    const preview = getStickerPreviewText(sticker, lang);
+    const stickerMsg: ChatMessage = {
+      id: `m-stk-${Date.now()}`,
+      conversation_id: pid,
+      sender_type: 'user',
+      sender_name: senderName,
+      content: preview,
+      message_type: 'sticker',
+      metadata: { sticker_id: sticker.id },
+      created_at: now,
+    };
+
+    setChatsMap((prev) => {
+      const existing = prev[pid];
+      const msgs = existing ? [...existing.messages, stickerMsg] : [stickerMsg];
+      const next: Record<string, LocalConversation> = {
+        ...prev,
+        [pid]: {
+          id: existing?.id || pid,
+          providerId: pid,
+          domainSlug: activeProvider.domain_slug,
+          messages: msgs,
+          lastMessage: preview,
+          lastMessageAt: now,
+        },
+      };
+      saveChats(next);
+      return next;
+    });
+
+    persistMessageToSupabase(activeProvider, stickerMsg);
+
+    setTypingProvider(true);
+    setTimeout(() => {
+      const replyText =
+        lang === 'fr'
+          ? `Haha merci ${senderName} ! ${sticker.emoji} Comment puis-je vous aider aujourd'hui à ${activeProvider.city} ?`
+          : `Haha thanks ${senderName}! ${sticker.emoji} How can I help you today in ${activeProvider.city}?`;
+      const replyTime = new Date().toISOString();
+      const replyMsg: ChatMessage = {
+        id: `r-${Date.now()}`,
+        conversation_id: pid,
+        sender_type: 'provider',
+        sender_name: activeProvider.name,
+        content: replyText,
+        message_type: 'text',
+        created_at: replyTime,
+      };
+      setChatsMap((prev) => {
+        const existing = prev[pid];
+        if (!existing) return prev;
+        const next: Record<string, LocalConversation> = {
+          ...prev,
+          [pid]: {
+            ...existing,
+            messages: [...existing.messages, replyMsg],
+            lastMessage: replyText,
+            lastMessageAt: replyTime,
+          },
+        };
+        saveChats(next);
+        return next;
+      });
+      setTypingProvider(false);
+      persistMessageToSupabase(activeProvider, replyMsg);
+    }, 850);
+  };
+
+  // Send Voice Note in Provider Chat
+  const handleSendProviderVoice = async (
+    audioBlob: Blob,
+    durationSec: number,
+    mimeType: string
+  ) => {
+    if (!activeProvider) {
+      setRecordingVoice(false);
+      return;
+    }
+
+    const pid = activeProvider.id;
+    const now = new Date().toISOString();
+    const senderName = profile?.full_name || user?.email?.split('@')[0] || 'Moi';
+    const preview =
+      lang === 'fr'
+        ? `🎤 Message vocal (${formatAudioTime(durationSec)})`
+        : `🎤 Voice message (${formatAudioTime(durationSec)})`;
+
+    let mediaUrl: string | null = null;
+    if (user?.id) {
+      const up = await uploadChatVoiceNote(user.id, audioBlob, mimeType);
+      if (up.url) mediaUrl = up.url;
+    }
+    if (!mediaUrl) {
+      mediaUrl = URL.createObjectURL(audioBlob);
+    }
+
+    const voiceMsg: ChatMessage = {
+      id: `m-voice-${Date.now()}`,
+      conversation_id: pid,
+      sender_type: 'user',
+      sender_name: senderName,
+      content: preview,
+      message_type: 'voice',
+      metadata: { media_url: mediaUrl, audio_duration: durationSec },
+      created_at: now,
+    };
+
+    setChatsMap((prev) => {
+      const existing = prev[pid];
+      const msgs = existing ? [...existing.messages, voiceMsg] : [voiceMsg];
+      const next: Record<string, LocalConversation> = {
+        ...prev,
+        [pid]: {
+          id: existing?.id || pid,
+          providerId: pid,
+          domainSlug: activeProvider.domain_slug,
+          messages: msgs,
+          lastMessage: preview,
+          lastMessageAt: now,
+        },
+      };
+      saveChats(next);
+      return next;
+    });
+
+    setRecordingVoice(false);
+    persistMessageToSupabase(activeProvider, voiceMsg);
+
+    setTypingProvider(true);
+    setTimeout(() => {
+      const replyText =
+        lang === 'fr'
+          ? `J'ai bien reçu et écouté votre message vocal (${formatAudioTime(durationSec)}) ! 🎤 Je suis disponible à ${activeProvider.city} — précisez-moi votre créneau ou cliquez sur « Commander » pour réserver via MTN MoMo / Orange Money.`
+          : `I received and listened to your voice note (${formatAudioTime(durationSec)})! 🎤 I'm available in ${activeProvider.city} — let me know your preferred time or tap "Order" to book via MTN MoMo / Orange Money.`;
+      const replyTime = new Date().toISOString();
+      const replyMsg: ChatMessage = {
+        id: `r-${Date.now()}`,
+        conversation_id: pid,
+        sender_type: 'provider',
+        sender_name: activeProvider.name,
+        content: replyText,
+        message_type: 'text',
+        created_at: replyTime,
+      };
+      setChatsMap((prev) => {
+        const existing = prev[pid];
+        if (!existing) return prev;
+        const next: Record<string, LocalConversation> = {
+          ...prev,
+          [pid]: {
+            ...existing,
+            messages: [...existing.messages, replyMsg],
+            lastMessage: replyText,
+            lastMessageAt: replyTime,
+          },
+        };
+        saveChats(next);
+        return next;
+      });
+      setTypingProvider(false);
+      persistMessageToSupabase(activeProvider, replyMsg);
+    }, 1050);
   };
 
   const formatTime = (iso: string) =>
@@ -1493,6 +1910,9 @@ export const ChatPage: React.FC = () => {
                       ) : (
                         directMessages.map((msg) => {
                           const isMine = msg.sender_id === user.id;
+                          const isSticker = msg.message_type === 'sticker' || Boolean(msg.sticker_id);
+                          const isVoice = msg.message_type === 'voice' && Boolean(msg.media_url);
+
                           return (
                             <div
                               key={msg.id}
@@ -1519,64 +1939,104 @@ export const ChatPage: React.FC = () => {
                                 </button>
                               )}
 
-                              <div
-                                className={`max-w-[82%] sm:max-w-[70%] rounded-2xl px-3.5 py-2.5 shadow-xs text-sm ${
-                                  isMine
-                                    ? msg._failed
-                                      ? 'bg-rose-100 text-rose-950 border border-rose-300 rounded-tr-xs'
-                                      : 'bg-[#D9FDD3] text-[#111B21] rounded-tr-xs'
-                                    : 'bg-white text-[#111B21] rounded-tl-xs'
-                                }`}
-                              >
-                                {!isMine && (
-                                  <div className="text-[10px] font-bold text-[#007A5E] mb-0.5">
-                                    {msg.sender_name}
-                                  </div>
-                                )}
-
-                                {/* Quoted Status Reply Preview */}
-                                {msg.reply_preview && (
-                                  <div className="mb-1.5 px-2.5 py-1.5 rounded-lg bg-black/5 border-l-3 border-[#007A5E] text-[11px] text-slate-700">
-                                    <span className="block font-bold text-[#007A5E] text-[10px]">
-                                      {lang === 'fr' ? 'Réponse au statut' : 'Status reply'}
-                                    </span>
-                                    <span className="line-clamp-2">{msg.reply_preview}</span>
-                                  </div>
-                                )}
-
-                                <p className="leading-relaxed whitespace-pre-wrap break-words">
-                                  {msg.content}
-                                </p>
-
-                                <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] text-slate-500">
-                                  {msg._failed ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleSendDirect(msg.content, msg.id)}
-                                      className="inline-flex items-center gap-1 text-rose-700 font-bold hover:underline cursor-pointer"
-                                    >
-                                      <RotateCcw className="w-3 h-3" />
-                                      {lang === 'fr' ? 'Réessayer' : 'Retry'}
-                                    </button>
-                                  ) : (
-                                    <>
-                                      <span>{formatTime(msg.created_at)}</span>
-                                      {isMine &&
-                                        (msg._sending ? (
-                                          <Check className="w-3.5 h-3.5 text-slate-400" />
-                                        ) : msg.read_at ? (
-                                          <span title={lang === 'fr' ? 'Lu' : 'Read'}>
-                                            <CheckCheck className="w-3.5 h-3.5 text-sky-500" />
-                                          </span>
-                                        ) : (
-                                          <span title={lang === 'fr' ? 'Livré' : 'Delivered'}>
-                                            <CheckCheck className="w-3.5 h-3.5 text-slate-400" />
-                                          </span>
-                                        ))}
-                                    </>
+                              {isSticker ? (
+                                <div className="flex flex-col items-end">
+                                  {!isMine && (
+                                    <div className="self-start text-[10px] font-bold text-[#007A5E] mb-1 px-1">
+                                      {msg.sender_name}
+                                    </div>
                                   )}
+                                  <StickerBubble
+                                    stickerId={msg.sticker_id}
+                                    fallbackText={msg.content}
+                                    lang={lang}
+                                  />
+                                  <div className="mt-1 px-2 py-0.5 rounded-full bg-white/85 shadow-xs flex items-center gap-1 text-[10px] text-slate-600">
+                                    <span>{formatTime(msg.created_at)}</span>
+                                    {isMine &&
+                                      (msg._sending ? (
+                                        <Check className="w-3.5 h-3.5 text-slate-400" />
+                                      ) : msg.read_at ? (
+                                        <span title={lang === 'fr' ? 'Lu' : 'Read'}>
+                                          <CheckCheck className="w-3.5 h-3.5 text-sky-500" />
+                                        </span>
+                                      ) : (
+                                        <span title={lang === 'fr' ? 'Livré' : 'Delivered'}>
+                                          <CheckCheck className="w-3.5 h-3.5 text-slate-400" />
+                                        </span>
+                                      ))}
+                                  </div>
                                 </div>
-                              </div>
+                              ) : (
+                                <div
+                                  className={`max-w-[85%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 shadow-xs text-sm ${
+                                    isMine
+                                      ? msg._failed
+                                        ? 'bg-rose-100 text-rose-950 border border-rose-300 rounded-tr-xs'
+                                        : 'bg-[#D9FDD3] text-[#111B21] rounded-tr-xs'
+                                      : 'bg-white text-[#111B21] rounded-tl-xs'
+                                  }`}
+                                >
+                                  {!isMine && (
+                                    <div className="text-[10px] font-bold text-[#007A5E] mb-0.5">
+                                      {msg.sender_name}
+                                    </div>
+                                  )}
+
+                                  {/* Quoted Status Reply Preview */}
+                                  {msg.reply_preview && (
+                                    <div className="mb-1.5 px-2.5 py-1.5 rounded-lg bg-black/5 border-l-3 border-[#007A5E] text-[11px] text-slate-700">
+                                      <span className="block font-bold text-[#007A5E] text-[10px]">
+                                        {lang === 'fr' ? 'Réponse au statut' : 'Status reply'}
+                                      </span>
+                                      <span className="line-clamp-2">{msg.reply_preview}</span>
+                                    </div>
+                                  )}
+
+                                  {isVoice ? (
+                                    <VoiceMessagePlayer
+                                      src={msg.media_url}
+                                      durationSeconds={msg.audio_duration}
+                                      isMine={isMine}
+                                      lang={lang}
+                                      sending={Boolean(msg._sending)}
+                                    />
+                                  ) : (
+                                    <p className="leading-relaxed whitespace-pre-wrap break-words">
+                                      {msg.content}
+                                    </p>
+                                  )}
+
+                                  <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] text-slate-500">
+                                    {msg._failed ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSendDirect(msg.content, msg.id)}
+                                        className="inline-flex items-center gap-1 text-rose-700 font-bold hover:underline cursor-pointer"
+                                      >
+                                        <RotateCcw className="w-3 h-3" />
+                                        {lang === 'fr' ? 'Réessayer' : 'Retry'}
+                                      </button>
+                                    ) : (
+                                      <>
+                                        <span>{formatTime(msg.created_at)}</span>
+                                        {isMine &&
+                                          (msg._sending ? (
+                                            <Check className="w-3.5 h-3.5 text-slate-400" />
+                                          ) : msg.read_at ? (
+                                            <span title={lang === 'fr' ? 'Lu' : 'Read'}>
+                                              <CheckCheck className="w-3.5 h-3.5 text-sky-500" />
+                                            </span>
+                                          ) : (
+                                            <span title={lang === 'fr' ? 'Livré' : 'Delivered'}>
+                                              <CheckCheck className="w-3.5 h-3.5 text-slate-400" />
+                                            </span>
+                                          ))}
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           );
                         })
@@ -1584,33 +2044,98 @@ export const ChatPage: React.FC = () => {
                       <div ref={messagesEndRef} />
                     </div>
 
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        handleSendDirect();
+                    {/* Emoji & Sticker Picker Panel */}
+                    <EmojiStickerPicker
+                      open={pickerOpen}
+                      initialTab={pickerTab}
+                      lang={lang}
+                      onClose={() => setPickerOpen(false)}
+                      onSelectEmoji={(emoji) => {
+                        setDirectDraft((prev) => `${prev}${emoji}`);
+                        directInputRef.current?.focus();
                       }}
-                      className="p-3 bg-[#F0F2F5] flex items-center gap-2 border-t border-slate-200 shrink-0"
-                    >
-                      <input
-                        type="text"
-                        value={directDraft}
-                        onChange={(e) => setDirectDraft(e.target.value)}
-                        placeholder={
-                          lang === 'fr'
-                            ? `Écrire un message à ${activeMember.full_name}...`
-                            : `Message ${activeMember.full_name}...`
-                        }
-                        className="flex-1 px-4 py-2.5 rounded-full bg-white border border-slate-200 text-sm text-slate-900 outline-none focus:border-[#007A5E]"
+                      onSelectSticker={handleSendDirectSticker}
+                    />
+
+                    {/* Voice Note Recorder OR Text + Emoji + Sticker + Mic Composer */}
+                    {recordingVoice ? (
+                      <VoiceRecorderBar
+                        lang={lang}
+                        onCancel={() => setRecordingVoice(false)}
+                        onSendVoice={handleSendDirectVoice}
                       />
-                      <button
-                        type="submit"
-                        disabled={!directDraft.trim() || sendingDirect}
-                        className="w-11 h-11 rounded-full bg-[#007A5E] hover:bg-[#005C46] disabled:opacity-40 text-white flex items-center justify-center shadow-md cursor-pointer shrink-0"
-                        aria-label={lang === 'fr' ? 'Envoyer' : 'Send'}
+                    ) : (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          handleSendDirect();
+                        }}
+                        className="p-2.5 sm:p-3 bg-[#F0F2F5] flex items-center gap-1.5 sm:gap-2 border-t border-slate-200 shrink-0"
                       >
-                        <Send className="w-4 h-4" />
-                      </button>
-                    </form>
+                        <button
+                          type="button"
+                          onClick={() => togglePicker('emojis')}
+                          className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                            pickerOpen && pickerTab === 'emojis'
+                              ? 'bg-[#007A5E] text-white shadow-xs'
+                              : 'bg-white hover:bg-emerald-50 text-slate-600 border border-slate-200'
+                          }`}
+                          title="Emojis"
+                          aria-label="Emojis"
+                        >
+                          <Smile className="w-4 h-4 sm:w-5 sm:h-5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => togglePicker('stickers')}
+                          className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                            pickerOpen && pickerTab === 'stickers'
+                              ? 'bg-[#FCD116] text-slate-950 shadow-xs'
+                              : 'bg-white hover:bg-amber-50 text-slate-600 border border-slate-200'
+                          }`}
+                          title="Stickers"
+                          aria-label="Stickers"
+                        >
+                          <Sticker className="w-4 h-4 sm:w-5 sm:h-5" />
+                        </button>
+
+                        <input
+                          ref={directInputRef}
+                          type="text"
+                          value={directDraft}
+                          onChange={(e) => setDirectDraft(e.target.value)}
+                          placeholder={
+                            lang === 'fr'
+                              ? `Message à ${activeMember.full_name.split(' ')[0]}...`
+                              : `Message ${activeMember.full_name.split(' ')[0]}...`
+                          }
+                          className="flex-1 min-w-0 px-3.5 sm:px-4 py-2.5 rounded-full bg-white border border-slate-200 text-sm text-slate-900 outline-none focus:border-[#007A5E]"
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPickerOpen(false);
+                            setRecordingVoice(true);
+                          }}
+                          className="w-10 h-10 rounded-full bg-white hover:bg-emerald-50 text-[#007A5E] border border-emerald-200 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                          title={lang === 'fr' ? 'Envoyer un message vocal' : 'Record voice message'}
+                          aria-label={lang === 'fr' ? 'Message vocal' : 'Voice message'}
+                        >
+                          <Mic className="w-4 h-4 sm:w-5 sm:h-5" />
+                        </button>
+
+                        <button
+                          type="submit"
+                          disabled={!directDraft.trim() || sendingDirect}
+                          className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#007A5E] hover:bg-[#005C46] disabled:opacity-40 text-white flex items-center justify-center shadow-md cursor-pointer shrink-0"
+                          aria-label={lang === 'fr' ? 'Envoyer' : 'Send'}
+                        >
+                          <Send className="w-4 h-4" />
+                        </button>
+                      </form>
+                    )}
                   </>
                 )}
               </>
@@ -1744,24 +2269,51 @@ export const ChatPage: React.FC = () => {
                     }
 
                     const isMine = msg.sender_type === 'user';
+                    const meta = msg.metadata || {};
+                    const isSticker = msg.message_type === 'sticker' || Boolean(meta.sticker_id);
+                    const isVoice = msg.message_type === 'voice' && Boolean(meta.media_url);
+
                     return (
                       <div
                         key={msg.id}
                         className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}
                       >
-                        <div
-                          className={`max-w-[82%] sm:max-w-[70%] rounded-2xl px-3.5 py-2.5 shadow-xs text-sm ${
-                            isMine
-                              ? 'bg-[#D9FDD3] text-[#111B21] rounded-tr-xs'
-                              : 'bg-white text-[#111B21] rounded-tl-xs'
-                          }`}
-                        >
-                          <p className="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-                          <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-slate-500">
-                            <span>{formatTime(msg.created_at)}</span>
-                            {isMine && <CheckCheck className="w-3.5 h-3.5 text-sky-500" />}
+                        {isSticker ? (
+                          <div className="flex flex-col items-end">
+                            <StickerBubble
+                              stickerId={String(meta.sticker_id || '')}
+                              fallbackText={msg.content}
+                              lang={lang}
+                            />
+                            <div className="mt-1 px-2 py-0.5 rounded-full bg-white/85 shadow-xs flex items-center gap-1 text-[10px] text-slate-600">
+                              <span>{formatTime(msg.created_at)}</span>
+                              {isMine && <CheckCheck className="w-3.5 h-3.5 text-sky-500" />}
+                            </div>
                           </div>
-                        </div>
+                        ) : (
+                          <div
+                            className={`max-w-[85%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 shadow-xs text-sm ${
+                              isMine
+                                ? 'bg-[#D9FDD3] text-[#111B21] rounded-tr-xs'
+                                : 'bg-white text-[#111B21] rounded-tl-xs'
+                            }`}
+                          >
+                            {isVoice ? (
+                              <VoiceMessagePlayer
+                                src={String(meta.media_url || '')}
+                                durationSeconds={Number(meta.audio_duration || 0)}
+                                isMine={isMine}
+                                lang={lang}
+                              />
+                            ) : (
+                              <p className="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                            )}
+                            <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-slate-500">
+                              <span>{formatTime(msg.created_at)}</span>
+                              {isMine && <CheckCheck className="w-3.5 h-3.5 text-sky-500" />}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -1795,29 +2347,93 @@ export const ChatPage: React.FC = () => {
                   ))}
                 </div>
 
-                {/* WhatsApp-Style Composer */}
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleSend();
+                {/* Emoji & Sticker Picker Panel */}
+                <EmojiStickerPicker
+                  open={pickerOpen}
+                  initialTab={pickerTab}
+                  lang={lang}
+                  onClose={() => setPickerOpen(false)}
+                  onSelectEmoji={(emoji) => {
+                    setDraft((prev) => `${prev}${emoji}`);
+                    providerInputRef.current?.focus();
                   }}
-                  className="p-3 bg-[#F0F2F5] flex items-center gap-2 shrink-0"
-                >
-                  <input
-                    type="text"
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    placeholder={t.chat.typeMessage}
-                    className="flex-1 px-4 py-2.5 rounded-full bg-white border border-slate-200 text-sm text-slate-900 outline-none focus:border-[#007A5E]"
+                  onSelectSticker={handleSendProviderSticker}
+                />
+
+                {/* WhatsApp-Style Composer with Emoji, Stickers & Voice Notes */}
+                {recordingVoice ? (
+                  <VoiceRecorderBar
+                    lang={lang}
+                    onCancel={() => setRecordingVoice(false)}
+                    onSendVoice={handleSendProviderVoice}
                   />
-                  <button
-                    type="submit"
-                    disabled={!draft.trim()}
-                    className="w-11 h-11 rounded-full bg-[#007A5E] hover:bg-[#005C46] disabled:opacity-40 text-white flex items-center justify-center shadow-md cursor-pointer shrink-0"
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleSend();
+                    }}
+                    className="p-2.5 sm:p-3 bg-[#F0F2F5] flex items-center gap-1.5 sm:gap-2 shrink-0"
                   >
-                    <Send className="w-4 h-4" />
-                  </button>
-                </form>
+                    <button
+                      type="button"
+                      onClick={() => togglePicker('emojis')}
+                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                        pickerOpen && pickerTab === 'emojis'
+                          ? 'bg-[#007A5E] text-white shadow-xs'
+                          : 'bg-white hover:bg-emerald-50 text-slate-600 border border-slate-200'
+                      }`}
+                      title="Emojis"
+                      aria-label="Emojis"
+                    >
+                      <Smile className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => togglePicker('stickers')}
+                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                        pickerOpen && pickerTab === 'stickers'
+                          ? 'bg-[#FCD116] text-slate-950 shadow-xs'
+                          : 'bg-white hover:bg-amber-50 text-slate-600 border border-slate-200'
+                      }`}
+                      title="Stickers"
+                      aria-label="Stickers"
+                    >
+                      <Sticker className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </button>
+
+                    <input
+                      ref={providerInputRef}
+                      type="text"
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      placeholder={t.chat.typeMessage}
+                      className="flex-1 min-w-0 px-3.5 sm:px-4 py-2.5 rounded-full bg-white border border-slate-200 text-sm text-slate-900 outline-none focus:border-[#007A5E]"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPickerOpen(false);
+                        setRecordingVoice(true);
+                      }}
+                      className="w-10 h-10 rounded-full bg-white hover:bg-emerald-50 text-[#007A5E] border border-emerald-200 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                      title={lang === 'fr' ? 'Envoyer un message vocal' : 'Record voice message'}
+                      aria-label={lang === 'fr' ? 'Message vocal' : 'Voice message'}
+                    >
+                      <Mic className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </button>
+
+                    <button
+                      type="submit"
+                      disabled={!draft.trim()}
+                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#007A5E] hover:bg-[#005C46] disabled:opacity-40 text-white flex items-center justify-center shadow-md cursor-pointer shrink-0"
+                    >
+                      <Send className="w-4 h-4" />
+                    </button>
+                  </form>
+                )}
               </>
             )}
           </section>

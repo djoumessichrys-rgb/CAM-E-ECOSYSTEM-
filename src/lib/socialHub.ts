@@ -4,6 +4,7 @@ import { compressImageFile } from './communityHub';
 import type {
   DirectConversation,
   DirectMessage,
+  DirectMessageType,
   GroupedUserStatus,
   Language,
   UserStatusItem,
@@ -202,11 +203,69 @@ export async function markDirectConversationRead(convId: string): Promise<void> 
   }
 }
 
+export async function uploadChatVoiceNote(
+  userId: string,
+  audioBlob: Blob,
+  rawMimeType?: string
+): Promise<{ url?: string; error?: string }> {
+  if (audioBlob.size === 0) {
+    return { error: 'Enregistrement audio vide / Empty audio recording.' };
+  }
+  if (audioBlob.size > 10 * 1024 * 1024) {
+    return { error: 'Message vocal trop volumineux (max 10 Mo).' };
+  }
+
+  // Strip ";codecs=..." so Supabase Storage MIME allowlist always accepts it
+  const baseMime = (rawMimeType || audioBlob.type || 'audio/webm')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+
+  let contentType = 'audio/webm';
+  let ext = 'webm';
+  if (baseMime.includes('mp4') || baseMime.includes('m4a') || baseMime.includes('aac')) {
+    contentType = 'audio/mp4';
+    ext = 'm4a';
+  } else if (baseMime.includes('ogg')) {
+    contentType = 'audio/ogg';
+    ext = 'ogg';
+  } else if (baseMime.includes('mpeg') || baseMime.includes('mp3')) {
+    contentType = 'audio/mpeg';
+    ext = 'mp3';
+  } else if (baseMime.includes('wav')) {
+    contentType = 'audio/wav';
+    ext = 'wav';
+  }
+
+  try {
+    const filePath = `${userId}/voice-${Date.now()}.${ext}`;
+    const { error: uploadErr } = await supabase.storage
+      .from('chat-voice-notes')
+      .upload(filePath, audioBlob, {
+        contentType,
+        upsert: false,
+        cacheControl: '3600',
+      });
+
+    if (uploadErr) return { error: uploadErr.message };
+    const { data } = supabase.storage.from('chat-voice-notes').getPublicUrl(filePath);
+    return { url: data.publicUrl };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : 'Erreur téléversement message vocal',
+    };
+  }
+}
+
 export async function sendDirectChatMessage(params: {
   senderId: string;
   senderName: string;
   recipientId: string;
   content: string;
+  messageType?: DirectMessageType;
+  mediaUrl?: string | null;
+  audioDuration?: number | null;
+  stickerId?: string | null;
   existingConversationId?: string | null;
   replyToStatusId?: string | null;
   replyPreview?: string | null;
@@ -230,6 +289,8 @@ export async function sendDirectChatMessage(params: {
       convObj = created;
     }
 
+    const msgType: DirectMessageType = params.messageType || 'text';
+
     const { data: inserted, error: msgErr } = await supabase
       .from('direct_messages')
       .insert({
@@ -237,6 +298,10 @@ export async function sendDirectChatMessage(params: {
         sender_id: params.senderId,
         sender_name: params.senderName,
         content: params.content,
+        message_type: msgType,
+        media_url: params.mediaUrl || null,
+        audio_duration: params.audioDuration ?? null,
+        sticker_id: params.stickerId || null,
         reply_to_status_id: params.replyToStatusId || null,
         reply_preview: params.replyPreview || null,
       })
@@ -258,17 +323,28 @@ export async function sendDirectChatMessage(params: {
 
     // Send real-time notification to recipient (non-blocking)
     if (params.recipientId && params.recipientId !== params.senderId) {
+      const titleFr = params.replyToStatusId
+        ? `📸 ${params.senderName} a répondu à votre statut`
+        : msgType === 'voice'
+        ? `🎤 Message vocal de ${params.senderName}`
+        : msgType === 'sticker'
+        ? `🎨 Sticker de ${params.senderName}`
+        : `💬 Nouveau message de ${params.senderName}`;
+      const titleEn = params.replyToStatusId
+        ? `📸 ${params.senderName} replied to your status`
+        : msgType === 'voice'
+        ? `🎤 Voice message from ${params.senderName}`
+        : msgType === 'sticker'
+        ? `🎨 Sticker from ${params.senderName}`
+        : `💬 New message from ${params.senderName}`;
+
       supabase
         .from('notifications')
         .insert({
           user_id: params.recipientId,
           type: 'chat',
-          title_fr: params.replyToStatusId
-            ? `📸 ${params.senderName} a répondu à votre statut`
-            : `💬 Nouveau message de ${params.senderName}`,
-          title_en: params.replyToStatusId
-            ? `📸 ${params.senderName} replied to your status`
-            : `💬 New message from ${params.senderName}`,
+          title_fr: titleFr,
+          title_en: titleEn,
           body_fr: params.content.slice(0, 160),
           body_en: params.content.slice(0, 160),
           link: `/chat?member=${params.senderId}`,

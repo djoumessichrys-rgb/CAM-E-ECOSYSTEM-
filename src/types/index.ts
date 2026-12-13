@@ -53,12 +53,18 @@ export interface DirectConversation {
   created_at: string;
 }
 
+export type DirectMessageType = 'text' | 'voice' | 'sticker';
+
 export interface DirectMessage {
   id: string;
   conversation_id: string;
   sender_id: string;
   sender_name: string;
   content: string;
+  message_type?: DirectMessageType;
+  media_url?: string | null;
+  audio_duration?: number | null;
+  sticker_id?: string | null;
   read_at?: string | null;
   reply_to_status_id?: string | null;
   reply_preview?: string | null;
@@ -225,7 +231,7 @@ export interface ChatMessage {
   sender_type: 'user' | 'provider' | 'system';
   sender_name: string;
   content: string;
-  message_type: 'text' | 'order' | 'quote';
+  message_type: 'text' | 'order' | 'quote' | 'voice' | 'sticker';
   metadata?: Record<string, unknown>;
   created_at: string;
 }
