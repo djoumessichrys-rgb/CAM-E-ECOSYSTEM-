@@ -2,11 +2,13 @@ import { supabase } from './supabase';
 import { safeStorage } from './safeStorage';
 import { compressImageFile } from './communityHub';
 import type {
+  CustomStickerPayload,
   DirectConversation,
   DirectMessage,
   DirectMessageType,
   GroupedUserStatus,
   Language,
+  UserCustomStickerItem,
   UserStatusItem,
   UserStatusView,
 } from '../types';
@@ -266,6 +268,7 @@ export async function sendDirectChatMessage(params: {
   mediaUrl?: string | null;
   audioDuration?: number | null;
   stickerId?: string | null;
+  stickerPayload?: CustomStickerPayload | null;
   existingConversationId?: string | null;
   replyToStatusId?: string | null;
   replyPreview?: string | null;
@@ -302,6 +305,7 @@ export async function sendDirectChatMessage(params: {
         media_url: params.mediaUrl || null,
         audio_duration: params.audioDuration ?? null,
         sticker_id: params.stickerId || null,
+        sticker_payload: params.stickerPayload || null,
         reply_to_status_id: params.replyToStatusId || null,
         reply_preview: params.replyPreview || null,
       })
@@ -537,5 +541,100 @@ export async function fetchStatusViewers(statusId: string): Promise<UserStatusVi
     return (data as UserStatusView[]) || [];
   } catch {
     return [];
+  }
+}
+
+// ---------- UNLIMITED CUSTOM & COMMUNITY STICKERS ----------
+
+export async function uploadCustomStickerImage(
+  userId: string,
+  file: File
+): Promise<{ url?: string; error?: string }> {
+  if (!file.type.startsWith('image/')) {
+    return { error: 'Veuillez sélectionner une image (JPG, PNG, WebP, GIF).' };
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    return { error: 'Image trop volumineuse (max 10 Mo avant compression).' };
+  }
+  try {
+    // Keep GIF animation intact if GIF <= 5MB; otherwise optimize to 512px JPEG
+    const isGif = file.type === 'image/gif' && file.size <= 5 * 1024 * 1024;
+    const payload: Blob = isGif ? file : await compressImageFile(file, 512, 0.88);
+    const ext = isGif ? 'gif' : 'jpg';
+    const contentType = isGif ? 'image/gif' : 'image/jpeg';
+    const path = `${userId}/sticker-${Date.now()}.${ext}`;
+
+    const { error: upErr } = await supabase.storage
+      .from('chat-stickers')
+      .upload(path, payload, {
+        contentType,
+        upsert: false,
+        cacheControl: '3600',
+      });
+    if (upErr) return { error: upErr.message };
+    const { data } = supabase.storage.from('chat-stickers').getPublicUrl(path);
+    return { url: data.publicUrl };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Erreur téléversement sticker' };
+  }
+}
+
+export async function fetchCustomStickers(): Promise<UserCustomStickerItem[]> {
+  try {
+    const { data } = await supabase
+      .from('user_custom_stickers')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    return (data as UserCustomStickerItem[]) || [];
+  } catch {
+    return [];
+  }
+}
+
+export async function createCustomSticker(params: {
+  userId: string;
+  creatorName: string;
+  kind: 'text' | 'image';
+  imageUrl?: string | null;
+  emoji?: string;
+  accentEmoji?: string;
+  label: string;
+  bgStyle: string;
+  isPublic: boolean;
+}): Promise<{ data?: UserCustomStickerItem; error?: string }> {
+  try {
+    const { data, error } = await supabase
+      .from('user_custom_stickers')
+      .insert({
+        user_id: params.userId,
+        creator_name: params.creatorName,
+        kind: params.kind,
+        image_url: params.imageUrl || null,
+        emoji: params.emoji || '🔥',
+        accent_emoji: params.accentEmoji || '✨',
+        label: params.label.trim(),
+        bg_style: params.bgStyle,
+        is_public: params.isPublic,
+      })
+      .select()
+      .single();
+    if (error) return { error: error.message };
+    return { data: data as UserCustomStickerItem };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Erreur création sticker' };
+  }
+}
+
+export async function deleteCustomSticker(stickerId: string): Promise<{ error?: string }> {
+  try {
+    const { error } = await supabase
+      .from('user_custom_stickers')
+      .delete()
+      .eq('id', stickerId);
+    if (error) return { error: error.message };
+    return {};
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Erreur suppression sticker' };
   }
 }

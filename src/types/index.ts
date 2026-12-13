@@ -55,6 +55,29 @@ export interface DirectConversation {
 
 export type DirectMessageType = 'text' | 'voice' | 'sticker';
 
+export interface CustomStickerPayload {
+  kind: 'text' | 'image';
+  image_url?: string | null;
+  emoji?: string;
+  accent_emoji?: string;
+  label?: string;
+  bg_style?: string;
+}
+
+export interface UserCustomStickerItem {
+  id: string;
+  user_id: string;
+  creator_name: string;
+  kind: 'text' | 'image';
+  image_url?: string | null;
+  emoji?: string | null;
+  accent_emoji?: string | null;
+  label: string;
+  bg_style: string;
+  is_public: boolean;
+  created_at: string;
+}
+
 export interface DirectMessage {
   id: string;
   conversation_id: string;
@@ -65,6 +88,7 @@ export interface DirectMessage {
   media_url?: string | null;
   audio_duration?: number | null;
   sticker_id?: string | null;
+  sticker_payload?: CustomStickerPayload | null;
   read_at?: string | null;
   reply_to_status_id?: string | null;
   reply_preview?: string | null;

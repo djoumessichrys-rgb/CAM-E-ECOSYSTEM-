@@ -29,6 +29,7 @@ import { safeStorage } from '../lib/safeStorage';
 import { logUserActivity } from '../lib/userDataStore';
 import {
   fetchActiveStatuses,
+  fetchCustomStickers,
   formatLastSeen,
   getOrCreateDirectConversation,
   groupStatusesByUser,
@@ -46,6 +47,7 @@ import { ProviderAvatar } from '../components/ProviderAvatar';
 import { UserAvatar } from '../components/UserAvatar';
 import { UserProfileModal } from '../components/UserProfileModal';
 import {
+  CreateStickerModal,
   EmojiStickerPicker,
   StickerBubble,
   VoiceMessagePlayer,
@@ -58,11 +60,13 @@ import {
 } from '../components/StatusBarAndModals';
 import type {
   ChatMessage,
+  CustomStickerPayload,
   DirectConversation,
   DirectMessage,
   Language,
   MemberDirectoryItem,
   ProviderItem,
+  UserCustomStickerItem,
   UserStatusItem,
 } from '../types';
 
@@ -177,10 +181,12 @@ export const ChatPage: React.FC = () => {
   const [createStatusOpen, setCreateStatusOpen] = useState(false);
   const [viewerGroupIndex, setViewerGroupIndex] = useState<number | null>(null);
 
-  // --- Voice Discussion + Emoji & Sticker Picker State ---
+  // --- Voice Discussion + Emoji & Unlimited Sticker State ---
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerTab, setPickerTab] = useState<'emojis' | 'stickers'>('emojis');
   const [recordingVoice, setRecordingVoice] = useState(false);
+  const [customStickers, setCustomStickers] = useState<UserCustomStickerItem[]>([]);
+  const [createStickerOpen, setCreateStickerOpen] = useState(false);
 
   const directInputRef = useRef<HTMLInputElement>(null);
   const providerInputRef = useRef<HTMLInputElement>(null);
@@ -270,10 +276,16 @@ export const ChatPage: React.FC = () => {
     setViewedStatusIds(res.viewedIds);
   }, [user?.id]);
 
+  const loadCustomStickers = useCallback(async () => {
+    const rows = await fetchCustomStickers();
+    setCustomStickers(rows);
+  }, []);
+
   useEffect(() => {
     loadMembersAndDirectConvs();
     loadStatuses();
-  }, [loadMembersAndDirectConvs, loadStatuses]);
+    loadCustomStickers();
+  }, [loadCustomStickers, loadMembersAndDirectConvs, loadStatuses]);
 
   // Periodically refresh member directory every 60s so offline "last seen" stays fresh
   useEffect(() => {
@@ -291,7 +303,7 @@ export const ChatPage: React.FC = () => {
     return () => window.clearInterval(id);
   }, [user?.id]);
 
-  // Realtime subscription for WhatsApp-style Statuses
+  // Realtime subscription for WhatsApp-style Statuses & Community Custom Stickers
   useEffect(() => {
     const ch = supabase
       .channel(`user-statuses-${user?.id || 'guest'}`)
@@ -302,12 +314,19 @@ export const ChatPage: React.FC = () => {
           loadStatuses();
         }
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'user_custom_stickers' },
+        () => {
+          loadCustomStickers();
+        }
+      )
       .subscribe();
 
     return () => {
       supabase.removeChannel(ch);
     };
-  }, [loadStatuses, user?.id]);
+  }, [loadCustomStickers, loadStatuses, user?.id]);
 
   // Open or create a direct conversation with a selected member (via atomic RPC)
   const openDirectChat = useCallback(
@@ -625,6 +644,100 @@ export const ChatPage: React.FC = () => {
         content: previewText,
         messageType: 'sticker',
         stickerId: sticker.id,
+        existingConversationId: activeDirectConvId,
+      });
+
+      if (result.error || !result.message) {
+        setDirectError(
+          result.error ||
+            (lang === 'fr' ? "Échec de l'envoi du sticker." : 'Failed to send sticker.')
+        );
+        setDirectMessages((prev) => prev.filter((m) => m.id !== tempId));
+        return;
+      }
+
+      const savedMsg = result.message;
+      const confirmedConvId = savedMsg.conversation_id;
+      if (!activeDirectConvId || activeDirectConvId !== confirmedConvId) {
+        setActiveDirectConvId(confirmedConvId);
+      }
+
+      setDirectMessages((prev) => {
+        if (prev.some((m) => m.id === savedMsg.id)) {
+          return prev.filter((m) => m.id !== tempId);
+        }
+        return prev.map((m) => (m.id === tempId ? savedMsg : m));
+      });
+
+      setDirectConvs((prev) => {
+        const exists = prev.find((c) => c.id === confirmedConvId);
+        if (exists) {
+          return [
+            { ...exists, last_message: previewText, last_message_at: savedMsg.created_at },
+            ...prev.filter((c) => c.id !== confirmedConvId),
+          ];
+        }
+        if (result.conversation) {
+          return [
+            {
+              ...result.conversation,
+              last_message: previewText,
+              last_message_at: savedMsg.created_at,
+            },
+            ...prev,
+          ];
+        }
+        return prev;
+      });
+    } finally {
+      setSendingDirect(false);
+    }
+  };
+
+  // Send an Unlimited Custom Photo/GIF or Text+Emoji Sticker in Direct Member Chat
+  const handleSendDirectCustomSticker = async (sticker: UserCustomStickerItem) => {
+    if (!user || !activeMember || sendingDirect) return;
+    setDirectError(null);
+    setSendingDirect(true);
+
+    const senderName = profile?.full_name || user.email?.split('@')[0] || 'Membre';
+    const payload: CustomStickerPayload = {
+      kind: sticker.kind,
+      image_url: sticker.image_url,
+      emoji: sticker.emoji || '🔥',
+      accent_emoji: sticker.accent_emoji || '✨',
+      label: sticker.label,
+      bg_style: sticker.bg_style,
+    };
+    const previewText =
+      sticker.kind === 'image'
+        ? `🖼️ Sticker${sticker.label ? ` • ${sticker.label}` : ''}`
+        : `${sticker.emoji || '✨'} Sticker • ${sticker.label}`;
+    const tempId = `temp-cstk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const optimisticMsg: DirectMessage = {
+      id: tempId,
+      conversation_id: activeDirectConvId || 'pending',
+      sender_id: user.id,
+      sender_name: senderName,
+      content: previewText,
+      message_type: 'sticker',
+      sticker_id: `custom:${sticker.id}`,
+      sticker_payload: payload,
+      created_at: new Date().toISOString(),
+      _sending: true,
+    };
+
+    setDirectMessages((prev) => [...prev, optimisticMsg]);
+
+    try {
+      const result = await sendDirectChatMessage({
+        senderId: user.id,
+        senderName,
+        recipientId: activeMember.id,
+        content: previewText,
+        messageType: 'sticker',
+        stickerId: `custom:${sticker.id}`,
+        stickerPayload: payload,
         existingConversationId: activeDirectConvId,
       });
 
@@ -1285,6 +1398,57 @@ export const ChatPage: React.FC = () => {
     }, 850);
   };
 
+  // Send Unlimited Custom Sticker in Provider Chat
+  const handleSendProviderCustomSticker = async (sticker: UserCustomStickerItem) => {
+    if (!activeProvider) return;
+    const pid = activeProvider.id;
+    const now = new Date().toISOString();
+    const senderName = profile?.full_name || user?.email?.split('@')[0] || 'Moi';
+    const payload: CustomStickerPayload = {
+      kind: sticker.kind,
+      image_url: sticker.image_url,
+      emoji: sticker.emoji || '🔥',
+      accent_emoji: sticker.accent_emoji || '✨',
+      label: sticker.label,
+      bg_style: sticker.bg_style,
+    };
+    const preview =
+      sticker.kind === 'image'
+        ? `🖼️ Sticker${sticker.label ? ` • ${sticker.label}` : ''}`
+        : `${sticker.emoji || '✨'} Sticker • ${sticker.label}`;
+
+    const stickerMsg: ChatMessage = {
+      id: `m-cstk-${Date.now()}`,
+      conversation_id: pid,
+      sender_type: 'user',
+      sender_name: senderName,
+      content: preview,
+      message_type: 'sticker',
+      metadata: { sticker_id: `custom:${sticker.id}`, sticker_payload: payload },
+      created_at: now,
+    };
+
+    setChatsMap((prev) => {
+      const existing = prev[pid];
+      const msgs = existing ? [...existing.messages, stickerMsg] : [stickerMsg];
+      const next: Record<string, LocalConversation> = {
+        ...prev,
+        [pid]: {
+          id: existing?.id || pid,
+          providerId: pid,
+          domainSlug: activeProvider.domain_slug,
+          messages: msgs,
+          lastMessage: preview,
+          lastMessageAt: now,
+        },
+      };
+      saveChats(next);
+      return next;
+    });
+
+    persistMessageToSupabase(activeProvider, stickerMsg);
+  };
+
   // Send Voice Note in Provider Chat
   const handleSendProviderVoice = async (
     audioBlob: Blob,
@@ -1910,7 +2074,10 @@ export const ChatPage: React.FC = () => {
                       ) : (
                         directMessages.map((msg) => {
                           const isMine = msg.sender_id === user.id;
-                          const isSticker = msg.message_type === 'sticker' || Boolean(msg.sticker_id);
+                          const isSticker =
+                            msg.message_type === 'sticker' ||
+                            Boolean(msg.sticker_id) ||
+                            Boolean(msg.sticker_payload);
                           const isVoice = msg.message_type === 'voice' && Boolean(msg.media_url);
 
                           return (
@@ -1948,6 +2115,7 @@ export const ChatPage: React.FC = () => {
                                   )}
                                   <StickerBubble
                                     stickerId={msg.sticker_id}
+                                    stickerPayload={msg.sticker_payload}
                                     fallbackText={msg.content}
                                     lang={lang}
                                   />
@@ -2044,17 +2212,27 @@ export const ChatPage: React.FC = () => {
                       <div ref={messagesEndRef} />
                     </div>
 
-                    {/* Emoji & Sticker Picker Panel */}
+                    {/* Emoji & Unlimited Sticker Picker Panel */}
                     <EmojiStickerPicker
                       open={pickerOpen}
                       initialTab={pickerTab}
                       lang={lang}
+                      currentUserId={user.id}
+                      customStickers={customStickers}
                       onClose={() => setPickerOpen(false)}
                       onSelectEmoji={(emoji) => {
                         setDirectDraft((prev) => `${prev}${emoji}`);
                         directInputRef.current?.focus();
                       }}
-                      onSelectSticker={handleSendDirectSticker}
+                      onSelectBuiltInSticker={handleSendDirectSticker}
+                      onSelectCustomSticker={handleSendDirectCustomSticker}
+                      onOpenCreateSticker={() => {
+                        setPickerOpen(false);
+                        setCreateStickerOpen(true);
+                      }}
+                      onDeletedCustomSticker={(id) =>
+                        setCustomStickers((prev) => prev.filter((s) => s.id !== id))
+                      }
                     />
 
                     {/* Voice Note Recorder OR Text + Emoji + Sticker + Mic Composer */}
@@ -2270,7 +2448,11 @@ export const ChatPage: React.FC = () => {
 
                     const isMine = msg.sender_type === 'user';
                     const meta = msg.metadata || {};
-                    const isSticker = msg.message_type === 'sticker' || Boolean(meta.sticker_id);
+                    const stickerPayload = (meta.sticker_payload || null) as CustomStickerPayload | null;
+                    const isSticker =
+                      msg.message_type === 'sticker' ||
+                      Boolean(meta.sticker_id) ||
+                      Boolean(stickerPayload);
                     const isVoice = msg.message_type === 'voice' && Boolean(meta.media_url);
 
                     return (
@@ -2282,6 +2464,7 @@ export const ChatPage: React.FC = () => {
                           <div className="flex flex-col items-end">
                             <StickerBubble
                               stickerId={String(meta.sticker_id || '')}
+                              stickerPayload={stickerPayload}
                               fallbackText={msg.content}
                               lang={lang}
                             />
@@ -2347,17 +2530,31 @@ export const ChatPage: React.FC = () => {
                   ))}
                 </div>
 
-                {/* Emoji & Sticker Picker Panel */}
+                {/* Emoji & Unlimited Sticker Picker Panel */}
                 <EmojiStickerPicker
                   open={pickerOpen}
                   initialTab={pickerTab}
                   lang={lang}
+                  currentUserId={user?.id ?? null}
+                  customStickers={customStickers}
                   onClose={() => setPickerOpen(false)}
                   onSelectEmoji={(emoji) => {
                     setDraft((prev) => `${prev}${emoji}`);
                     providerInputRef.current?.focus();
                   }}
-                  onSelectSticker={handleSendProviderSticker}
+                  onSelectBuiltInSticker={handleSendProviderSticker}
+                  onSelectCustomSticker={handleSendProviderCustomSticker}
+                  onOpenCreateSticker={() => {
+                    if (!user) {
+                      navigate('/auth');
+                      return;
+                    }
+                    setPickerOpen(false);
+                    setCreateStickerOpen(true);
+                  }}
+                  onDeletedCustomSticker={(id) =>
+                    setCustomStickers((prev) => prev.filter((s) => s.id !== id))
+                  }
                 />
 
                 {/* WhatsApp-Style Composer with Emoji, Stickers & Voice Notes */}
@@ -2472,6 +2669,25 @@ export const ChatPage: React.FC = () => {
           onClose={() => setCreateStatusOpen(false)}
           onPublished={(newStatus) => {
             setStatuses((prev) => [...prev, newStatus]);
+          }}
+        />
+      )}
+
+      {/* Unlimited Custom Sticker Maker Modal */}
+      {user && (
+        <CreateStickerModal
+          open={createStickerOpen}
+          lang={lang}
+          userId={user.id}
+          userName={profile?.full_name || user.email?.split('@')[0] || 'Membre'}
+          onClose={() => setCreateStickerOpen(false)}
+          onCreatedAndSend={(newSticker) => {
+            setCustomStickers((prev) => [newSticker, ...prev]);
+            if (activeMember) {
+              handleSendDirectCustomSticker(newSticker);
+            } else if (activeProvider) {
+              handleSendProviderCustomSticker(newSticker);
+            }
           }}
         />
       )}
