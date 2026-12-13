@@ -77,6 +77,7 @@ interface AppContextValue {
   publications: PublicationItem[];
   notifications: NotificationItem[];
   unreadNotificationsCount: number;
+  onlineUserIds: Set<string>;
   userAIHistoryText: string;
   refreshPublications: () => Promise<void>;
   refreshNotifications: () => Promise<void>;
@@ -147,6 +148,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [orders, setOrders] = useState<OrderItem[]>(() => readLocalJson<OrderItem[]>(LOCAL_ORDERS_KEY, []));
   const [publications, setPublications] = useState<PublicationItem[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(() => new Set());
   const [userAIHistoryText, setUserAIHistoryText] = useState<string>('');
 
   const [dynamicModalOpen, setDynamicModalOpen] = useState(false);
@@ -866,6 +868,78 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [refreshNotifications, refreshPublications, user?.id]);
 
+  // Global Real-Time Online Presence + Last-Seen DB Heartbeat
+  useEffect(() => {
+    const presenceKey = user?.id || `guest-${Math.random().toString(36).slice(2, 10)}`;
+    const presenceChannel = supabase.channel('cam-e-online-presence', {
+      config: { presence: { key: presenceKey } },
+    });
+
+    const syncOnlineIds = () => {
+      const state = presenceChannel.presenceState<{ user_id?: string }>();
+      const next = new Set<string>();
+      for (const [key, presences] of Object.entries(state)) {
+        if (key && !key.startsWith('guest-')) {
+          next.add(key);
+        }
+        if (Array.isArray(presences)) {
+          for (const p of presences) {
+            if (p?.user_id) next.add(p.user_id);
+          }
+        }
+      }
+      if (user?.id) next.add(user.id);
+      setOnlineUserIds(next);
+    };
+
+    presenceChannel
+      .on('presence', { event: 'sync' }, syncOnlineIds)
+      .on('presence', { event: 'join' }, syncOnlineIds)
+      .on('presence', { event: 'leave' }, syncOnlineIds)
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED' && user?.id) {
+          try {
+            await presenceChannel.track({
+              user_id: user.id,
+              online_at: new Date().toISOString(),
+            });
+          } catch {
+            // ignore track error
+          }
+        }
+      });
+
+    let intervalId: number | null = null;
+    const sendHeartbeat = () => {
+      if (!user?.id) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      supabase.rpc('heartbeat_presence').then(() => {});
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        sendHeartbeat();
+        if (user?.id) {
+          presenceChannel
+            .track({ user_id: user.id, online_at: new Date().toISOString() })
+            .catch(() => {});
+        }
+      }
+    };
+
+    if (user?.id) {
+      sendHeartbeat();
+      intervalId = window.setInterval(sendHeartbeat, 45000);
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+
+    return () => {
+      if (intervalId !== null) window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      supabase.removeChannel(presenceChannel);
+    };
+  }, [user?.id]);
+
   const unreadNotificationsCount = notifications.filter((n) => !n.is_read).length;
 
   const isOwner = !authLoading && Boolean(user) && isOwnerAccount(profile, user?.email);
@@ -888,6 +962,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         publications,
         notifications,
         unreadNotificationsCount,
+        onlineUserIds,
         userAIHistoryText,
         refreshPublications,
         refreshNotifications,

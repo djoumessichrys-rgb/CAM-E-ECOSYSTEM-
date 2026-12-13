@@ -34,10 +34,12 @@ export interface MemberDirectoryItem {
   full_name: string;
   role: UserRole;
   city: string;
+  bio?: string | null;
   avatar_url?: string | null;
   is_verified: boolean;
   is_owner: boolean;
   last_active_at?: string;
+  created_at?: string;
 }
 
 export interface DirectConversation {
@@ -57,7 +59,45 @@ export interface DirectMessage {
   sender_id: string;
   sender_name: string;
   content: string;
+  read_at?: string | null;
+  reply_to_status_id?: string | null;
+  reply_preview?: string | null;
   created_at: string;
+  _sending?: boolean;
+  _failed?: boolean;
+}
+
+export type StatusMediaType = 'text' | 'image';
+
+export interface UserStatusItem {
+  id: string;
+  user_id: string;
+  user_name: string;
+  user_avatar_url?: string | null;
+  media_type: StatusMediaType;
+  caption: string;
+  image_url?: string | null;
+  bg_style: string;
+  views_count: number;
+  created_at: string;
+  expires_at: string;
+}
+
+export interface UserStatusView {
+  status_id: string;
+  viewer_id: string;
+  viewer_name: string;
+  viewer_avatar_url?: string | null;
+  viewed_at: string;
+}
+
+export interface GroupedUserStatus {
+  userId: string;
+  userName: string;
+  userAvatarUrl?: string | null;
+  statuses: UserStatusItem[];
+  latestAt: string;
+  hasUnviewed: boolean;
 }
 
 export type ActivityEventType =
