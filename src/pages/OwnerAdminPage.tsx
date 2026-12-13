@@ -13,6 +13,7 @@ import {
   Eye,
   Mail,
   MapPin,
+  Megaphone,
   MessageCircle,
   Phone,
   RefreshCw,
@@ -27,6 +28,8 @@ import {
 import { useApp } from '../contexts/AppContext';
 import { formatFCFA, getRoleMeta, supabase, USER_ROLES } from '../lib/supabase';
 import { deleteUserAccountAsOwner, OWNER_EMAIL } from '../lib/userDataStore';
+import { OwnerPublicationsPanel } from '../components/OwnerPublicationsPanel';
+import { UserAvatar } from '../components/UserAvatar';
 import type {
   AIMessage,
   ChatMessage,
@@ -49,10 +52,18 @@ interface ProviderConvRow {
 }
 
 export const OwnerAdminPage: React.FC = () => {
-  const { lang, user, isOwner, domains, providers } = useApp();
+  const {
+    lang,
+    user,
+    isOwner,
+    domains,
+    providers,
+    refreshPublications,
+    refreshNotifications,
+  } = useApp();
 
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'users' | 'ai' | 'chats' | 'orders' | 'activity'
+    'overview' | 'publications' | 'users' | 'ai' | 'chats' | 'orders' | 'activity'
   >('overview');
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -404,6 +415,11 @@ export const OwnerAdminPage: React.FC = () => {
           {[
             { id: 'overview', icon: Shield, label: lang === 'fr' ? 'Vue Globale' : 'Overview' },
             {
+              id: 'publications',
+              icon: Megaphone,
+              label: lang === 'fr' ? 'Publications & Alertes' : 'Publications & Alerts',
+            },
+            {
               id: 'users',
               icon: Users,
               label: `${lang === 'fr' ? 'Utilisateurs' : 'Users'} (${allProfiles.length})`,
@@ -676,12 +692,17 @@ export const OwnerAdminPage: React.FC = () => {
                   return (
                     <tr key={p.id} className="hover:bg-emerald-50/40 transition-colors">
                       <td className="py-3 px-3">
-                        <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                          {p.full_name}
-                          {p.is_owner && <Crown className="w-3.5 h-3.5 text-amber-500" />}
-                          {p.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-[#007A5E]" />}
+                        <div className="flex items-center gap-2.5">
+                          <UserAvatar src={p.avatar_url} name={p.full_name} size="sm" />
+                          <div>
+                            <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                              {p.full_name}
+                              {p.is_owner && <Crown className="w-3.5 h-3.5 text-amber-500" />}
+                              {p.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-[#007A5E]" />}
+                            </div>
+                            <div className="text-[11px] text-slate-400 font-mono">{p.id.slice(0, 8)}...</div>
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-400 font-mono">{p.id.slice(0, 8)}...</div>
                       </td>
                       <td className="py-3 px-3">
                         <div className="text-xs text-slate-800">{p.email}</div>
@@ -1089,15 +1110,30 @@ export const OwnerAdminPage: React.FC = () => {
         </div>
       )}
 
+      {/* TAB: OWNER-ONLY PUBLICATIONS, PUBLICITY & BROADCAST NOTIFICATIONS */}
+      {activeTab === 'publications' && user && (
+        <OwnerPublicationsPanel
+          lang={lang}
+          ownerId={user.id}
+          domains={domains}
+          users={allProfiles}
+          onRefreshPublic={refreshPublications}
+          onRefreshNotifications={refreshNotifications}
+        />
+      )}
+
       {/* USER INSPECTION DOSSIER & MANAGEMENT DRAWER */}
       {selectedUser && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex justify-end">
           <div className="w-full max-w-2xl bg-white h-full overflow-y-auto shadow-2xl flex flex-col">
             <div className="sticky top-0 z-10 bg-slate-950 text-white px-6 py-4 flex items-center justify-between">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-[#FCD116] text-slate-950 font-display font-extrabold flex items-center justify-center shrink-0">
-                  {selectedUser.full_name.slice(0, 2).toUpperCase()}
-                </div>
+                <UserAvatar
+                  src={selectedUser.avatar_url}
+                  name={selectedUser.full_name}
+                  size="md"
+                  className="ring-2 ring-[#FCD116]"
+                />
                 <div className="min-w-0">
                   <h2 className="font-display font-bold text-base truncate flex items-center gap-1.5">
                     {selectedUser.full_name}

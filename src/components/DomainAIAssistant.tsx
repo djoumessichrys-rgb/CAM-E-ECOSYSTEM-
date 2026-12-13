@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowRight,
+  Bell,
   Bot,
   Check,
   Cloud,
@@ -29,8 +32,9 @@ import {
   persistAIChatMessage,
   saveLocalAIChatHistory,
 } from '../lib/userDataStore';
+import { triggerAIMatchedOpportunityNotification } from '../lib/communityHub';
 import { FormattedText } from './FormattedText';
-import type { AIMessage, DomainItem, ExamItem } from '../types';
+import type { AIMessage, DomainItem, ExamItem, PublicationItem } from '../types';
 
 interface DomainAIAssistantProps {
   domain: DomainItem;
@@ -101,7 +105,15 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
   onClearInjectedPrompt,
   onJumpToMarketplace,
 }) => {
-  const { lang, user, profile, providers } = useApp();
+  const {
+    lang,
+    user,
+    profile,
+    providers,
+    publications,
+    appendAIContextSnippet,
+    refreshNotifications,
+  } = useApp();
   const t = getT(lang);
 
   const [messages, setMessages] = useState<AIMessage[]>([]);
@@ -110,6 +122,7 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [followUps, setFollowUps] = useState<string[]>([]);
   const [lastWeatherBadge, setLastWeatherBadge] = useState<string | null>(null);
+  const [matchedPubAlert, setMatchedPubAlert] = useState<PublicationItem | null>(null);
 
   // Domain-specific interactive context state
   const [selectedCity, setSelectedCity] = useState(profile?.city || 'Yaoundé');
@@ -309,6 +322,19 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
         usedLiveAI: result.usedLiveAI,
         city: selectedCity,
       },
+    });
+
+    // Update personalized Cameroon Concours & Opportunities context + trigger Notification Bell alert
+    appendAIContextSnippet(`${domain.slug} ${text} ${result.reply.slice(0, 260)}`);
+    triggerAIMatchedOpportunityNotification({
+      userId: user?.id ?? null,
+      domainSlug: domain.slug,
+      userPrompt: text,
+      aiReply: result.reply,
+      publications,
+      onCreated: () => refreshNotifications(),
+    }).then((matched) => {
+      if (matched) setMatchedPubAlert(matched);
     });
   };
 
@@ -708,6 +734,34 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
           </div>
         )}
       </div>
+
+      {/* Live Personalized Concours/Opportunity Match Banner */}
+      {matchedPubAlert && (
+        <div className="px-4 py-2.5 bg-gradient-to-r from-amber-50 via-emerald-50 to-amber-50 border-t border-emerald-200 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-7 h-7 rounded-full bg-[#007A5E] text-[#FCD116] flex items-center justify-center shrink-0">
+              <Bell className="w-3.5 h-3.5" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[10px] font-extrabold uppercase text-[#007A5E]">
+                {lang === 'fr'
+                  ? 'Alerte Concours / Opportunité liée à votre question'
+                  : 'Concours / Opportunity matched to your question'}
+              </div>
+              <div className="text-xs font-bold text-slate-900 truncate">
+                {lang === 'fr' ? matchedPubAlert.title_fr : matchedPubAlert.title_en}
+              </div>
+            </div>
+          </div>
+          <Link
+            to={`/actualites?id=${matchedPubAlert.id}`}
+            className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white text-[11px] font-extrabold transition"
+          >
+            {lang === 'fr' ? 'Voir' : 'View'}
+            <ArrowRight className="w-3 h-3" />
+          </Link>
+        </div>
+      )}
 
       {/* Quick Prompts */}
       {quickPrompts && quickPrompts.length > 0 && !activeExam && (

@@ -3,15 +3,24 @@ import type { User } from '@supabase/supabase-js';
 import { supabase, slugifyDomain } from '../lib/supabase';
 import { safeStorage } from '../lib/safeStorage';
 import { isOwnerAccount, logUserActivity } from '../lib/userDataStore';
+import {
+  buildUserAIHistoryText,
+  fetchUserNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '../lib/communityHub';
 import { FALLBACK_DOMAINS, FALLBACK_EXAMS, FALLBACK_PROVIDERS } from '../data/fallbackData';
 import { generateDynamicDomainBundle } from '../lib/dynamicDomainGenerator';
 import type {
+  AIMessage,
   DomainItem,
   ExamItem,
   Language,
+  NotificationItem,
   OrderItem,
   PaymentMethod,
   ProviderItem,
+  PublicationItem,
   UserProfile,
   UserRole,
 } from '../types';
@@ -65,6 +74,15 @@ interface AppContextValue {
   providers: ProviderItem[];
   exams: ExamItem[];
   orders: OrderItem[];
+  publications: PublicationItem[];
+  notifications: NotificationItem[];
+  unreadNotificationsCount: number;
+  userAIHistoryText: string;
+  refreshPublications: () => Promise<void>;
+  refreshNotifications: () => Promise<void>;
+  markNotifRead: (notif: NotificationItem) => Promise<void>;
+  markAllNotifsRead: () => Promise<void>;
+  appendAIContextSnippet: (text: string) => void;
   signUp: (payload: SignUpPayload) => Promise<{ error: string | null }>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
@@ -127,6 +145,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [exams, setExams] = useState<ExamItem[]>(FALLBACK_EXAMS);
   const [orders, setOrders] = useState<OrderItem[]>(() => readLocalJson<OrderItem[]>(LOCAL_ORDERS_KEY, []));
+  const [publications, setPublications] = useState<PublicationItem[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [userAIHistoryText, setUserAIHistoryText] = useState<string>('');
 
   const [dynamicModalOpen, setDynamicModalOpen] = useState(false);
   const [paymentTarget, setPaymentTarget] = useState<ProviderItem | null>(null);
@@ -752,6 +773,101 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [exams, profile, user]);
 
+  const refreshPublications = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('publications')
+        .select('*')
+        .eq('status', 'published')
+        .not('authorized_by', 'is', null)
+        .order('is_featured', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(80);
+      if (!error && data) {
+        setPublications(data as PublicationItem[]);
+      }
+    } catch {
+      // ignore offline
+    }
+  }, []);
+
+  const refreshNotifications = useCallback(async () => {
+    const items = await fetchUserNotifications(user?.id ?? null);
+    setNotifications(items);
+  }, [user?.id]);
+
+  const markNotifRead = useCallback(
+    async (notif: NotificationItem) => {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
+      );
+      await markNotificationRead(notif, user?.id ?? null);
+    },
+    [user?.id]
+  );
+
+  const markAllNotifsRead = useCallback(async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    await markAllNotificationsRead(notifications, user?.id ?? null);
+  }, [notifications, user?.id]);
+
+  const appendAIContextSnippet = useCallback((text: string) => {
+    if (!text.trim()) return;
+    setUserAIHistoryText((prev) => `${text} ${prev}`.slice(0, 12000));
+  }, []);
+
+  // Hydrate published Owner-authorized publications + live notifications + user's AI conversation context
+  useEffect(() => {
+    refreshPublications();
+  }, [refreshPublications]);
+
+  useEffect(() => {
+    refreshNotifications();
+
+    if (user?.id) {
+      supabase
+        .from('ai_messages')
+        .select('id, role, content, domain_slug, created_at')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(60)
+        .then(({ data }) => {
+          if (data && data.length > 0) {
+            setUserAIHistoryText(buildUserAIHistoryText(data as AIMessage[]));
+          }
+        });
+    } else {
+      setUserAIHistoryText('');
+    }
+  }, [refreshNotifications, user?.id]);
+
+  // Real-time Supabase channels for Publications & Notifications
+  useEffect(() => {
+    const channel = supabase
+      .channel(`community-hub-${user?.id || 'guest'}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'publications' },
+        () => {
+          refreshPublications();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'notifications' },
+        () => {
+          refreshNotifications();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [refreshNotifications, refreshPublications, user?.id]);
+
+  const unreadNotificationsCount = notifications.filter((n) => !n.is_read).length;
+
   const isOwner = !authLoading && Boolean(user) && isOwnerAccount(profile, user?.email);
 
   return (
@@ -769,6 +885,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         providers,
         exams,
         orders,
+        publications,
+        notifications,
+        unreadNotificationsCount,
+        userAIHistoryText,
+        refreshPublications,
+        refreshNotifications,
+        markNotifRead,
+        markAllNotifsRead,
+        appendAIContextSnippet,
         signUp,
         signIn,
         signOut,

@@ -226,3 +226,69 @@ export interface AIMessage {
   liveWeatherUsed?: boolean;
   context?: Record<string, unknown>;
 }
+
+export type PublicationCategory =
+  | 'concours'
+  | 'opportunite'
+  | 'actualite'
+  | 'publicite'
+  | 'bourse';
+
+export type PublicationStatus = 'draft' | 'pending' | 'published' | 'archived';
+
+export interface PublicationItem {
+  id: string;
+  title_fr: string;
+  title_en: string;
+  summary_fr: string;
+  summary_en: string;
+  content_fr: string;
+  content_en: string;
+  category: PublicationCategory;
+  domain_slug: string;
+  target_roles: string[];
+  keywords: string[];
+  city: string;
+  deadline?: string | null;
+  source_name?: string | null;
+  external_url?: string | null;
+  image_url?: string | null;
+  sponsor_name?: string | null;
+  cta_label_fr?: string | null;
+  cta_label_en?: string | null;
+  status: PublicationStatus;
+  is_featured: boolean;
+  views_count: number;
+  authorized_by?: string | null;
+  authorized_at?: string | null;
+  created_at: string;
+  updated_at?: string;
+}
+
+export type NotificationType =
+  | 'concours'
+  | 'opportunite'
+  | 'actualite'
+  | 'publicite'
+  | 'bourse'
+  | 'ai_match'
+  | 'chat'
+  | 'order'
+  | 'system';
+
+export interface NotificationItem {
+  id: string;
+  user_id?: string | null;
+  type: NotificationType;
+  title_fr: string;
+  title_en: string;
+  body_fr: string;
+  body_en: string;
+  link?: string | null;
+  domain_slug?: string | null;
+  publication_id?: string | null;
+  is_read: boolean;
+  created_by_owner: boolean;
+  created_at: string;
+}
+

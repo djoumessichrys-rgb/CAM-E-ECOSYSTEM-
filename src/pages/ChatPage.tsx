@@ -20,6 +20,7 @@ import { formatFCFA, getRoleMeta, supabase } from '../lib/supabase';
 import { safeStorage } from '../lib/safeStorage';
 import { logUserActivity } from '../lib/userDataStore';
 import { ProviderAvatar } from '../components/ProviderAvatar';
+import { UserAvatar } from '../components/UserAvatar';
 import type {
   ChatMessage,
   DirectConversation,
@@ -836,9 +837,12 @@ export const ChatPage: React.FC = () => {
                       selected ? 'bg-emerald-50/90 border-l-4 border-[#007A5E]' : 'hover:bg-slate-50'
                     }`}
                   >
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#007A5E] to-[#005C46] text-white font-display font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
-                      {m.full_name.slice(0, 2).toUpperCase()}
-                    </div>
+                    <UserAvatar
+                      src={m.avatar_url}
+                      name={m.full_name}
+                      size="md"
+                      className="shadow-xs"
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-sm text-slate-900 truncate flex items-center gap-1">
@@ -887,9 +891,12 @@ export const ChatPage: React.FC = () => {
                   >
                     <ArrowLeft className="w-5 h-5" />
                   </button>
-                  <div className="w-10 h-10 rounded-full bg-[#FCD116] text-slate-950 font-display font-extrabold text-sm flex items-center justify-center shrink-0">
-                    {activeMember.full_name.slice(0, 2).toUpperCase()}
-                  </div>
+                  <UserAvatar
+                    src={activeMember.avatar_url}
+                    name={activeMember.full_name}
+                    size="md"
+                    className="ring-2 ring-[#FCD116]"
+                  />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-sm truncate">{activeMember.full_name}</span>

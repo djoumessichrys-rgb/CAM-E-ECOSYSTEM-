@@ -8,6 +8,7 @@ import {
   Home,
   LogOut,
   MessageCircle,
+  Newspaper,
   PlusCircle,
   Sparkles,
   User,
@@ -15,6 +16,8 @@ import {
 import { useApp } from '../contexts/AppContext';
 import { getT } from '../lib/i18n';
 import { getRoleMeta } from '../lib/supabase';
+import { NotificationBell } from './NotificationBell';
+import { UserAvatar } from './UserAvatar';
 
 export const Navbar: React.FC = () => {
   const { lang, setLang, user, profile, isOwner, signOut, setDynamicModalOpen, orders } = useApp();
@@ -67,8 +70,19 @@ export const Navbar: React.FC = () => {
               {t.nav.home}
             </Link>
             <Link
+              to="/actualites"
+              className={`px-3 py-2 rounded-xl text-sm font-semibold transition-colors flex items-center gap-1.5 ${
+                isActive('/actualites')
+                  ? 'bg-emerald-50 text-[#007A5E]'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <Newspaper className="w-4 h-4" />
+              {lang === 'fr' ? 'Actualités & Concours' : 'News & Concours'}
+            </Link>
+            <Link
               to="/education-hub"
-              className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors flex items-center gap-1.5 ${
+              className={`px-3 py-2 rounded-xl text-sm font-semibold transition-colors flex items-center gap-1.5 ${
                 isActive('/education-hub')
                   ? 'bg-emerald-50 text-[#007A5E]'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -111,8 +125,11 @@ export const Navbar: React.FC = () => {
             )}
           </nav>
 
-          {/* Right Controls: Bilingual FR | EN Toggle + Auth */}
+          {/* Right Controls: Notification Bell + Bilingual FR | EN Toggle + Auth */}
           <div className="flex items-center gap-2 sm:gap-2.5">
+            {/* Real-time Notification Bell for Everyone */}
+            <NotificationBell />
+
             {/* Prominent FR | EN Toggle */}
             <div
               className="flex items-center bg-slate-100 p-0.5 rounded-full border border-slate-200 shadow-inner"
@@ -157,11 +174,13 @@ export const Navbar: React.FC = () => {
                 )}
                 <Link
                   to="/profile"
-                  className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 transition-colors"
+                  className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 transition-colors"
                 >
-                  <div className="w-7 h-7 rounded-full bg-[#007A5E] text-white text-xs font-bold flex items-center justify-center">
-                    {(profile?.full_name || user.email || 'U').slice(0, 1).toUpperCase()}
-                  </div>
+                  <UserAvatar
+                    src={profile?.avatar_url}
+                    name={profile?.full_name || user.email}
+                    size="sm"
+                  />
                   <div className="hidden sm:block text-left leading-none">
                     <div className="text-xs font-bold text-[#0F1A17] max-w-[110px] truncate">
                       {profile?.full_name || user.email?.split('@')[0]}
@@ -221,13 +240,13 @@ export const Navbar: React.FC = () => {
             <span>{t.nav.home}</span>
           </Link>
           <Link
-            to="/education-hub"
+            to="/actualites"
             className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
-              isActive('/education-hub') ? 'text-[#007A5E]' : 'text-slate-500'
+              isActive('/actualites') ? 'text-[#007A5E]' : 'text-slate-500'
             }`}
           >
-            <BookOpen className="w-5 h-5" />
-            <span>{lang === 'fr' ? 'Examens' : 'Exams'}</span>
+            <Newspaper className="w-5 h-5" />
+            <span>{lang === 'fr' ? 'Actus' : 'News'}</span>
           </Link>
           <button
             type="button"
@@ -256,7 +275,13 @@ export const Navbar: React.FC = () => {
               isActive('/profile') || isActive('/auth') ? 'text-[#007A5E]' : 'text-slate-500'
             }`}
           >
-            {user ? <User className="w-5 h-5" /> : <Compass className="w-5 h-5" />}
+            {user && profile?.avatar_url ? (
+              <UserAvatar src={profile.avatar_url} name={profile.full_name} size="xs" />
+            ) : user ? (
+              <User className="w-5 h-5" />
+            ) : (
+              <Compass className="w-5 h-5" />
+            )}
             <span>{user ? (lang === 'fr' ? 'Profil' : 'Profile') : (lang === 'fr' ? 'Compte' : 'Auth')}</span>
           </Link>
         </div>

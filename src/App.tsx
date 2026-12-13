@@ -12,6 +12,7 @@ import { EducationHubPage } from './pages/EducationHubPage';
 import { ChatPage } from './pages/ChatPage';
 import { AuthPage } from './pages/AuthPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { NewsOpportunitiesPage } from './pages/NewsOpportunitiesPage';
 
 const LazyOwnerAdminPage = React.lazy(() =>
   import('./pages/OwnerAdminPage').then((mod) => ({ default: mod.OwnerAdminPage }))
@@ -91,6 +92,7 @@ export function App() {
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/domain/:slug" element={<DomainPage />} />
+                <Route path="/actualites" element={<NewsOpportunitiesPage />} />
                 <Route path="/education-hub" element={<EducationHubPage />} />
                 <Route path="/chat" element={<ChatPage />} />
                 <Route path="/chat/:providerId" element={<ChatPage />} />

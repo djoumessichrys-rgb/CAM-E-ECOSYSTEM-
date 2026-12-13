@@ -23,6 +23,7 @@ import { logUserActivity } from '../lib/userDataStore';
 import { DomainIcon } from '../components/DomainIcon';
 import { DomainAIAssistant } from '../components/DomainAIAssistant';
 import { ProviderAvatar } from '../components/ProviderAvatar';
+import { PersonalizedOpportunitiesStrip } from '../components/PersonalizedOpportunitiesStrip';
 import type { DomainItem } from '../types';
 
 export const DomainPage: React.FC = () => {
@@ -251,15 +252,16 @@ export const DomainPage: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-6 sm:mt-8">
         {/* TAB 1: DEDICATED AI ASSISTANT + QUICK SIDEBAR OF TOP PROVIDERS */}
         {activeTab === 'ai' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-8">
-              <DomainAIAssistant
-                domain={domain}
-                injectedPrompt={injectedPrompt}
-                onClearInjectedPrompt={() => setInjectedPrompt(null)}
-                onJumpToMarketplace={() => setActiveTab('marketplace')}
-              />
-            </div>
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-8">
+                <DomainAIAssistant
+                  domain={domain}
+                  injectedPrompt={injectedPrompt}
+                  onClearInjectedPrompt={() => setInjectedPrompt(null)}
+                  onJumpToMarketplace={() => setActiveTab('marketplace')}
+                />
+              </div>
 
             {/* Right Sidebar: Top Providers Quick Access */}
             <aside className="lg:col-span-4 space-y-4">
@@ -344,6 +346,8 @@ export const DomainPage: React.FC = () => {
                 </div>
               </div>
             </aside>
+          </div>
+            <PersonalizedOpportunitiesStrip domainSlug={domain.slug} />
           </div>
         )}
 

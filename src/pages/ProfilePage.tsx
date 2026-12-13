@@ -1,20 +1,23 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Activity,
   Bot,
   Briefcase,
+  Camera,
   CheckCircle2,
   CreditCard,
   Crown,
   Database,
   Download,
+  Loader2,
   LogOut,
   MapPin,
   MessageCircle,
   PlusCircle,
   Save,
   Shield,
+  Trash2,
   User,
   Users,
 } from 'lucide-react';
@@ -22,6 +25,8 @@ import { useApp } from '../contexts/AppContext';
 import { getT } from '../lib/i18n';
 import { CAMEROON_CITIES, formatFCFA, getRoleMeta, USER_ROLES } from '../lib/supabase';
 import { fetchMyUsageSummary, type MyUsageSummary } from '../lib/userDataStore';
+import { removeUserAvatar, uploadUserAvatar } from '../lib/communityHub';
+import { UserAvatar } from '../components/UserAvatar';
 import type { UserRole } from '../types';
 
 export const ProfilePage: React.FC = () => {
@@ -48,6 +53,9 @@ export const ProfilePage: React.FC = () => {
   const [bio, setBio] = useState('');
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarFeedback, setAvatarFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Stored usage data summary
   const [usageLoading, setUsageLoading] = useState(false);
@@ -114,6 +122,47 @@ export const ProfilePage: React.FC = () => {
     setTimeout(() => setSavedNotice(false), 3000);
   };
 
+  const handleAvatarSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !user) return;
+    setAvatarUploading(true);
+    setAvatarFeedback(null);
+    const res = await uploadUserAvatar(user.id, file);
+    if (res.error || !res.url) {
+      setAvatarFeedback({
+        type: 'err',
+        text: res.error || (lang === 'fr' ? 'Échec du téléversement.' : 'Upload failed.'),
+      });
+    } else {
+      await updateProfile({ avatar_url: res.url });
+      setAvatarFeedback({
+        type: 'ok',
+        text: lang === 'fr' ? 'Photo de profil mise à jour !' : 'Profile photo updated!',
+      });
+      setTimeout(() => setAvatarFeedback(null), 3500);
+    }
+    setAvatarUploading(false);
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (!user) return;
+    setAvatarUploading(true);
+    setAvatarFeedback(null);
+    const res = await removeUserAvatar(user.id);
+    if (res.error) {
+      setAvatarFeedback({ type: 'err', text: res.error });
+    } else {
+      await updateProfile({ avatar_url: null });
+      setAvatarFeedback({
+        type: 'ok',
+        text: lang === 'fr' ? 'Photo retirée.' : 'Photo removed.',
+      });
+      setTimeout(() => setAvatarFeedback(null), 3000);
+    }
+    setAvatarUploading(false);
+  };
+
   const handleExportMyData = () => {
     const payload = {
       exported_at: new Date().toISOString(),
@@ -177,8 +226,33 @@ export const ProfilePage: React.FC = () => {
       <div className="bg-gradient-to-r from-[#005C46] via-[#007A5E] to-[#0B3A2D] text-white rounded-3xl p-6 sm:p-8 shadow-lg">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-[#FCD116] text-slate-950 font-display font-bold text-2xl flex items-center justify-center shadow-lg">
-              {(fullName || user.email || 'U').slice(0, 1).toUpperCase()}
+            <div className="relative group shrink-0">
+              <UserAvatar
+                src={profile?.avatar_url}
+                name={fullName || user.email}
+                size="xl"
+                className="ring-4 ring-[#FCD116]/80 shadow-xl"
+              />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handleAvatarSelected}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={avatarUploading}
+                onClick={() => fileInputRef.current?.click()}
+                title={lang === 'fr' ? 'Ajouter ou changer ma photo' : 'Upload or change profile picture'}
+                className="absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-[#FCD116] hover:bg-amber-300 text-slate-950 flex items-center justify-center shadow-lg border-2 border-[#005C46] transition cursor-pointer disabled:opacity-60"
+              >
+                {avatarUploading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Camera className="w-4 h-4" />
+                )}
+              </button>
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -202,6 +276,45 @@ export const ProfilePage: React.FC = () => {
                 </span>
                 <span>•</span>
                 <span>{user.email}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 mt-2.5">
+                <button
+                  type="button"
+                  disabled={avatarUploading}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition cursor-pointer disabled:opacity-50"
+                >
+                  <Camera className="w-3.5 h-3.5 text-[#FCD116]" />
+                  {profile?.avatar_url
+                    ? lang === 'fr'
+                      ? 'Changer ma photo'
+                      : 'Change photo'
+                    : lang === 'fr'
+                    ? 'Ajouter ma photo'
+                    : 'Add profile photo'}
+                </button>
+                {profile?.avatar_url && (
+                  <button
+                    type="button"
+                    disabled={avatarUploading}
+                    onClick={handleRemoveAvatar}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-600/70 text-rose-100 text-[11px] font-semibold transition cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    {lang === 'fr' ? 'Retirer' : 'Remove'}
+                  </button>
+                )}
+                {avatarFeedback && (
+                  <span
+                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                      avatarFeedback.type === 'ok'
+                        ? 'bg-emerald-300/25 text-[#FCD116]'
+                        : 'bg-rose-500/30 text-rose-100'
+                    }`}
+                  >
+                    {avatarFeedback.text}
+                  </span>
+                )}
               </div>
             </div>
           </div>

@@ -4,9 +4,13 @@ import {
   ArrowRight,
   BookOpen,
   Bot,
+  Calendar,
+  MapPin,
   MessageCircle,
+  Newspaper,
   Plus,
   Search,
+  ShieldCheck,
   Smartphone,
   Sparkles,
   Users,
@@ -15,6 +19,7 @@ import {
 import { useApp } from '../contexts/AppContext';
 import { getT } from '../lib/i18n';
 import { slugifyDomain } from '../lib/supabase';
+import { getCategoryMeta, rankPersonalizedPublications } from '../lib/communityHub';
 import { DomainIcon } from '../components/DomainIcon';
 
 export const HomePage: React.FC = () => {
@@ -23,6 +28,9 @@ export const HomePage: React.FC = () => {
     domains,
     providers,
     exams,
+    publications,
+    profile,
+    userAIHistoryText,
     setDynamicModalOpen,
     createOrGetDynamicDomain,
   } = useApp();
@@ -40,6 +48,16 @@ export const HomePage: React.FC = () => {
     }
     return map;
   }, [providers]);
+
+  const topUpdates = useMemo(
+    () =>
+      rankPersonalizedPublications({
+        publications,
+        aiHistoryText: userAIHistoryText,
+        userRole: profile?.role,
+      }).slice(0, 4),
+    [publications, userAIHistoryText, profile?.role]
+  );
 
   const filteredDomains = useMemo(() => {
     const q = query
@@ -342,6 +360,97 @@ export const HomePage: React.FC = () => {
           </button>
         </div>
       </section>
+
+      {/* Live Cameroon Actualities, Concours, Opportunities & Official Publicity */}
+      {topUpdates.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-12 sm:mt-16">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+            <div>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-[#005C46] font-extrabold text-xs mb-2">
+                <Newspaper className="w-3.5 h-3.5" />
+                {lang === 'fr'
+                  ? 'ACTUALITÉS, CONCOURS & OPPORTUNITÉS CAMEROUN'
+                  : 'CAMEROON NEWS, CONCOURS & OPPORTUNITIES'}
+              </span>
+              <h2 className="font-display font-bold text-2xl sm:text-3xl text-[#0F1A17]">
+                {lang === 'fr'
+                  ? 'Restez informé en temps réel'
+                  : 'Stay Updated in Real Time'}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                {lang === 'fr'
+                  ? 'Concours officiels (ENSP, ENAM, FMSB, ENS…), bourses, opportunités PME et publicités vérifiées — personnalisés selon vos échanges avec la Super IA.'
+                  : 'Official concours (ENSP, ENAM, FMSB, ENS…), scholarships, SME grants & verified announcements — personalized by your Super AI chats.'}
+              </p>
+            </div>
+            <Link
+              to="/actualites"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white text-xs sm:text-sm font-extrabold shadow-sm transition shrink-0"
+            >
+              {lang === 'fr' ? 'Voir toutes les actualités' : 'See all updates'}
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {topUpdates.map(({ publication: pub, aiRecommended }) => {
+              const cat = getCategoryMeta(pub.category, lang);
+              return (
+                <Link
+                  key={pub.id}
+                  to={`/actualites?id=${pub.id}`}
+                  className={`group bg-white rounded-3xl p-5 border transition-all hover:shadow-lg hover:-translate-y-0.5 flex flex-col gap-3 ${
+                    pub.category === 'publicite'
+                      ? 'border-rose-200 bg-gradient-to-b from-rose-50/30 to-white'
+                      : aiRecommended
+                      ? 'border-emerald-300 ring-1 ring-emerald-200'
+                      : 'border-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${cat.badgeClass}`}
+                    >
+                      {cat.emoji} {cat.label}
+                    </span>
+                    {aiRecommended ? (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FCD116] text-slate-950">
+                        ✨ Super IA
+                      </span>
+                    ) : (
+                      <ShieldCheck className="w-4 h-4 text-[#007A5E]" />
+                    )}
+                  </div>
+
+                  <h3 className="font-display font-bold text-base text-[#0F1A17] group-hover:text-[#007A5E] transition-colors line-clamp-2 leading-snug">
+                    {lang === 'fr' ? pub.title_fr : pub.title_en}
+                  </h3>
+                  <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
+                    {lang === 'fr' ? pub.summary_fr : pub.summary_en}
+                  </p>
+
+                  <div className="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                    <span className="inline-flex items-center gap-1 truncate">
+                      <MapPin className="w-3 h-3 text-[#007A5E]" />
+                      {pub.city}
+                    </span>
+                    {pub.deadline ? (
+                      <span className="inline-flex items-center gap-1 text-[#CE1126] font-bold shrink-0">
+                        <Calendar className="w-3 h-3" />
+                        {pub.deadline}
+                      </span>
+                    ) : (
+                      <span className="font-bold text-[#007A5E]">
+                        {lang === 'fr' ? 'Lire →' : 'Read →'}
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Education Hub Highlight Banner */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-12 sm:mt-16">
