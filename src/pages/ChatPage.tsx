@@ -657,8 +657,8 @@ export const ChatPage: React.FC = () => {
   const hasActivePane = Boolean(activeProvider || activeMember);
 
   return (
-    <div className="max-w-7xl mx-auto px-0 sm:px-6 py-0 sm:py-6 pb-20 lg:pb-8">
-      <div className="bg-white sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 h-[calc(100vh-132px)] sm:h-[78vh] min-h-[540px]">
+    <div className="max-w-7xl mx-auto px-0 sm:px-6 py-0 sm:py-4">
+      <div className="bg-white sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 h-[calc(100dvh-160px)] sm:h-[calc(100dvh-145px)] min-h-[460px]">
         {/* Left Sidebar: Providers + Registered Members Tabs */}
         <aside
           className={`lg:col-span-4 border-r border-slate-200 flex flex-col bg-white ${
@@ -1189,14 +1189,14 @@ export const ChatPage: React.FC = () => {
                 <div ref={messagesEndRef} />
               </div>
 
-              {/* Quick Messages Strip */}
-              <div className="px-3 py-2 bg-[#F0F2F5] border-t border-slate-200 flex gap-1.5 overflow-x-auto">
+              {/* Quick Messages Strip — All Visible Without Horizontal Scrolling */}
+              <div className="px-3 py-2 bg-[#F0F2F5] border-t border-slate-200 flex flex-wrap gap-1.5">
                 {[t.chat.quickMsg1, t.chat.quickMsg2, t.chat.quickMsg3].map((qm) => (
                   <button
                     key={qm}
                     type="button"
                     onClick={() => handleSend(qm)}
-                    className="shrink-0 px-3 py-1.5 rounded-full bg-white hover:bg-emerald-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
+                    className="px-3 py-1.5 rounded-full bg-white hover:bg-emerald-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
                   >
                     {qm}
                   </button>

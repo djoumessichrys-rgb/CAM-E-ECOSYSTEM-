@@ -95,7 +95,7 @@ export const NotificationBell: React.FC = () => {
           />
 
           {/* Mobile-safe & Desktop-aligned Panel */}
-          <div className="fixed inset-x-3 top-[72px] sm:inset-x-auto sm:right-6 sm:w-[420px] max-h-[80vh] flex flex-col bg-white rounded-3xl shadow-2xl border border-emerald-900/15 overflow-hidden z-[96]">
+          <div className="fixed inset-x-3 top-[106px] sm:inset-x-auto sm:right-6 sm:w-[420px] max-h-[75dvh] flex flex-col bg-white rounded-3xl shadow-2xl border border-emerald-900/15 overflow-hidden z-[96]">
             {/* Header */}
             <div className="px-4 py-3.5 bg-gradient-to-r from-[#005C46] to-[#007A5E] text-white flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">

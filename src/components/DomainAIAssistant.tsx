@@ -442,9 +442,9 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
         </div>
 
         {/* Domain-Specific Context Selectors + Cameroon City */}
-        <div className="mt-3.5 flex flex-wrap items-stretch gap-2">
+        <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           {/* City selector on every domain for Cameroon-contextualized answers & live weather */}
-          <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-[140px]">
+          <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0">
             <span className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-white/70 font-bold">
               <MapPin className="w-2.5 h-2.5" />
               {lang === 'fr' ? 'Ville' : 'City'}
@@ -464,7 +464,7 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
 
           {domain.slug === 'education' && !activeExam && (
             <>
-              <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 flex-1 min-w-[150px]">
+              <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0">
                 <span className="block text-[10px] uppercase tracking-wider text-white/70 font-bold">
                   {t.ai.contextClass}
                 </span>
@@ -480,7 +480,7 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
                   ))}
                 </select>
               </label>
-              <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 flex-1 min-w-[130px]">
+              <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0">
                 <span className="block text-[10px] uppercase tracking-wider text-white/70 font-bold">
                   {t.ai.contextExam}
                 </span>
@@ -496,7 +496,7 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
                   ))}
                 </select>
               </label>
-              <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 flex-1 min-w-[140px]">
+              <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0">
                 <span className="block text-[10px] uppercase tracking-wider text-white/70 font-bold">
                   {t.ai.contextSubject}
                 </span>
@@ -516,7 +516,7 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
           )}
 
           {domain.slug === 'carriere-metiers' && (
-            <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-[190px]">
+            <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0 sm:col-span-1 lg:col-span-2">
               <span className="block text-[10px] uppercase tracking-wider text-white/70 font-bold">
                 {t.ai.contextLevel}
               </span>
@@ -536,7 +536,7 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
 
           {domain.slug === 'agriculture' && (
             <>
-              <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 flex-1 min-w-[180px]">
+              <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0">
                 <span className="block text-[10px] uppercase tracking-wider text-white/70 font-bold">
                   {t.ai.contextZone}
                 </span>
@@ -552,7 +552,7 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
                   ))}
                 </select>
               </label>
-              <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 flex-1 min-w-[150px]">
+              <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0">
                 <span className="block text-[10px] uppercase tracking-wider text-white/70 font-bold">
                   {t.ai.contextCrop}
                 </span>
@@ -572,7 +572,7 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
           )}
 
           {domain.slug === 'business-commerce' && (
-            <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-[200px]">
+            <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0 sm:col-span-1 lg:col-span-2">
               <span className="block text-[10px] uppercase tracking-wider text-white/70 font-bold">
                 {t.ai.contextStage}
               </span>
@@ -769,13 +769,13 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
           <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
             {t.ai.quickPrompts}
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="flex flex-wrap gap-1.5">
             {quickPrompts.map((prompt) => (
               <button
                 key={prompt}
                 type="button"
                 onClick={() => sendMessage(prompt)}
-                className="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 hover:bg-[#007A5E] text-[#005C46] hover:text-white border border-emerald-200/80 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 hover:bg-[#007A5E] text-[#005C46] hover:text-white border border-emerald-200/80 transition-colors cursor-pointer text-left"
               >
                 {prompt}
               </button>

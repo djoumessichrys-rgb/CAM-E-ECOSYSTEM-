@@ -186,8 +186,8 @@ export const DomainPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Domain Navigation Tabs */}
-          <div className="mt-7 flex gap-2 overflow-x-auto pb-1">
+          {/* Domain Navigation Tabs — All Visible Without Horizontal Scrolling */}
+          <div className="mt-6 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setActiveTab('ai')}

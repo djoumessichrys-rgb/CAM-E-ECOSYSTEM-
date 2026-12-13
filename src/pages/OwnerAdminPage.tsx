@@ -410,8 +410,8 @@ export const OwnerAdminPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="mt-6 flex gap-2 overflow-x-auto pb-1">
+        {/* Navigation Tabs — All Visible Without Horizontal Scrolling */}
+        <div className="mt-5 flex flex-wrap gap-2">
           {[
             { id: 'overview', icon: Shield, label: lang === 'fr' ? 'Vue Globale' : 'Overview' },
             {
@@ -674,49 +674,25 @@ export const OwnerAdminPage: React.FC = () => {
             </select>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs sm:text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
-                  <th className="py-3 px-3">{lang === 'fr' ? 'Utilisateur' : 'User'}</th>
-                  <th className="py-3 px-3">{lang === 'fr' ? 'Contact' : 'Contact'}</th>
-                  <th className="py-3 px-3">{lang === 'fr' ? 'Rôle & Ville' : 'Role & City'}</th>
-                  <th className="py-3 px-3">{lang === 'fr' ? 'Statut' : 'Status'}</th>
-                  <th className="py-3 px-3 text-right">{lang === 'fr' ? 'Dossier' : 'Dossier'}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredProfiles.map((p) => {
-                  const rm = getRoleMeta(p.role);
-                  const suspended = p.account_status === 'suspended';
-                  return (
-                    <tr key={p.id} className="hover:bg-emerald-50/40 transition-colors">
-                      <td className="py-3 px-3">
-                        <div className="flex items-center gap-2.5">
-                          <UserAvatar src={p.avatar_url} name={p.full_name} size="sm" />
-                          <div>
-                            <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                              {p.full_name}
-                              {p.is_owner && <Crown className="w-3.5 h-3.5 text-amber-500" />}
-                              {p.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-[#007A5E]" />}
-                            </div>
-                            <div className="text-[11px] text-slate-400 font-mono">{p.id.slice(0, 8)}...</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3 px-3">
-                        <div className="text-xs text-slate-800">{p.email}</div>
-                        <div className="text-[11px] text-slate-500">{p.phone || '—'}</div>
-                      </td>
-                      <td className="py-3 px-3">
-                        <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-[#005C46] font-bold text-[11px]">
-                          {rm.emoji} {lang === 'fr' ? rm.label_fr : rm.label_en}
-                        </span>
-                        <div className="text-[11px] text-slate-500 mt-0.5">{p.city}</div>
-                      </td>
-                      <td className="py-3 px-3">
+          {/* Responsive Users List — Zero Horizontal Scroll on Any Screen */}
+          <div className="divide-y divide-slate-100">
+            {filteredProfiles.map((p) => {
+              const rm = getRoleMeta(p.role);
+              const suspended = p.account_status === 'suspended';
+              return (
+                <div
+                  key={p.id}
+                  className="py-3.5 px-2 sm:px-3 hover:bg-emerald-50/40 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <UserAvatar src={p.avatar_url} name={p.full_name} size="md" />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-sm text-slate-900 flex flex-wrap items-center gap-1.5">
+                        <span className="truncate">{p.full_name}</span>
+                        {p.is_owner && <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" />}
+                        {p.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-[#007A5E] shrink-0" />}
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             suspended
                               ? 'bg-rose-100 text-[#CE1126]'
                               : 'bg-emerald-100 text-[#005C46]'
@@ -731,38 +707,46 @@ export const OwnerAdminPage: React.FC = () => {
                             ? 'Actif'
                             : 'Active'}
                         </span>
-                      </td>
-                      <td className="py-3 px-3 text-right">
-                        <div className="inline-flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openUserDossier(p)}
-                            className="px-3 py-1.5 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            {lang === 'fr' ? 'Ouvrir & Gérer' : 'Inspect & Manage'}
-                          </button>
-                          {!p.is_owner && (p.email || '').toLowerCase() !== OWNER_EMAIL && (
-                            <button
-                              type="button"
-                              onClick={() => setDeleteTarget(p)}
-                              title={
-                                lang === 'fr'
-                                  ? 'Supprimer définitivement ce compte'
-                                  : 'Permanently delete this user account'
-                              }
-                              className="p-1.5 rounded-xl bg-rose-50 hover:bg-[#CE1126] text-[#CE1126] hover:text-white border border-rose-200 transition-colors cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 mt-1">
+                        <span className="truncate">{p.email}</span>
+                        {p.phone && <span>• {p.phone}</span>}
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-[#005C46] font-bold text-[11px]">
+                          {rm.emoji} {lang === 'fr' ? rm.label_fr : rm.label_en}
+                        </span>
+                        <span className="text-slate-500">{p.city}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openUserDossier(p)}
+                      className="px-3 py-1.5 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      {lang === 'fr' ? 'Ouvrir & Gérer' : 'Inspect & Manage'}
+                    </button>
+                    {!p.is_owner && (p.email || '').toLowerCase() !== OWNER_EMAIL && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(p)}
+                        title={
+                          lang === 'fr'
+                            ? 'Supprimer définitivement ce compte'
+                            : 'Permanently delete this user account'
+                        }
+                        className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-[#CE1126] text-[#CE1126] hover:text-white border border-rose-200 transition-colors inline-flex items-center gap-1 text-xs font-bold cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        {lang === 'fr' ? 'Supprimer' : 'Delete'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

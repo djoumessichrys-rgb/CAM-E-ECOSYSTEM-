@@ -34,7 +34,12 @@ const HiddenOwnerRoute: React.FC = () => {
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    const scroller = document.getElementById('app-scroll-container');
+    if (scroller) {
+      scroller.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
   }, [pathname]);
   return null;
 };
@@ -88,25 +93,34 @@ export function App() {
       <AppProvider>
         <BrowserRouter>
           <ScrollToTop />
-          <div className="min-h-screen flex flex-col bg-[#F7FAF8] text-[#0F1A17]">
-            <Navbar />
-            <NotificationBannerAndToast />
-            <main className="flex-1">
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/domain/:slug" element={<DomainPage />} />
-                <Route path="/actualites" element={<NewsOpportunitiesPage />} />
-                <Route path="/notifications" element={<NotificationsPage />} />
-                <Route path="/education-hub" element={<EducationHubPage />} />
-                <Route path="/chat" element={<ChatPage />} />
-                <Route path="/chat/:providerId" element={<ChatPage />} />
-                <Route path="/auth" element={<AuthPage />} />
-                <Route path="/profile" element={<ProfilePage />} />
-                <Route path="/owner-admin" element={<HiddenOwnerRoute />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </main>
-            <Footer />
+          {/* Static Viewport Backboard: Header & Features stay pinned; only interior workspace scrolls */}
+          <div className="h-[100dvh] w-full max-w-[100vw] overflow-hidden flex flex-col bg-gradient-to-br from-[#ECF5F0] via-[#F7FAF8] to-[#EEF4F1] text-[#0F1A17]">
+            <div className="shrink-0 z-40">
+              <Navbar />
+              <NotificationBannerAndToast />
+            </div>
+
+            <div
+              id="app-scroll-container"
+              className="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden overscroll-contain flex flex-col"
+            >
+              <main className="flex-1 w-full min-w-0">
+                <Routes>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/domain/:slug" element={<DomainPage />} />
+                  <Route path="/actualites" element={<NewsOpportunitiesPage />} />
+                  <Route path="/notifications" element={<NotificationsPage />} />
+                  <Route path="/education-hub" element={<EducationHubPage />} />
+                  <Route path="/chat" element={<ChatPage />} />
+                  <Route path="/chat/:providerId" element={<ChatPage />} />
+                  <Route path="/auth" element={<AuthPage />} />
+                  <Route path="/profile" element={<ProfilePage />} />
+                  <Route path="/owner-admin" element={<HiddenOwnerRoute />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </main>
+              <Footer />
+            </div>
 
             {/* Global Interactive Modals */}
             <DynamicDomainModal />
