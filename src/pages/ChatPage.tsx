@@ -325,6 +325,24 @@ export const ChatPage: React.FC = () => {
           summary: `Message direct à ${activeMember.full_name}: "${text.slice(0, 100)}"`,
           metadata: { recipientId: activeMember.id, recipientName: activeMember.full_name },
         });
+
+        // Notify the recipient in real time!
+        if (activeMember.id && activeMember.id !== user.id) {
+          supabase
+            .from('notifications')
+            .insert({
+              user_id: activeMember.id,
+              type: 'chat',
+              title_fr: `💬 Nouveau message de ${senderName}`,
+              title_en: `💬 New message from ${senderName}`,
+              body_fr: text.slice(0, 160),
+              body_en: text.slice(0, 160),
+              link: '/chat',
+              is_read: false,
+              created_by_owner: false,
+            })
+            .then(() => {});
+        }
       }
     } finally {
       setSendingDirect(false);

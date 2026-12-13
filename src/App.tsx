@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AppProvider, useApp } from './contexts/AppContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { NotificationBannerAndToast } from './components/NotificationBannerAndToast';
 import { DynamicDomainModal } from './components/DynamicDomainModal';
 import { MobileMoneyModal } from './components/MobileMoneyModal';
 import { BecomeProviderModal } from './components/BecomeProviderModal';
@@ -13,6 +14,7 @@ import { ChatPage } from './pages/ChatPage';
 import { AuthPage } from './pages/AuthPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { NewsOpportunitiesPage } from './pages/NewsOpportunitiesPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 
 const LazyOwnerAdminPage = React.lazy(() =>
   import('./pages/OwnerAdminPage').then((mod) => ({ default: mod.OwnerAdminPage }))
@@ -88,11 +90,13 @@ export function App() {
           <ScrollToTop />
           <div className="min-h-screen flex flex-col bg-[#F7FAF8] text-[#0F1A17]">
             <Navbar />
+            <NotificationBannerAndToast />
             <main className="flex-1">
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/domain/:slug" element={<DomainPage />} />
                 <Route path="/actualites" element={<NewsOpportunitiesPage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/education-hub" element={<EducationHubPage />} />
                 <Route path="/chat" element={<ChatPage />} />
                 <Route path="/chat/:providerId" element={<ChatPage />} />

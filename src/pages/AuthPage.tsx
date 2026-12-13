@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Lock, Mail, MapPin, Phone, ShieldCheck, User } from 'lucide-react';
+import { CheckCircle2, KeyRound, Lock, Mail, MapPin, Phone, ShieldCheck, User } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { getT } from '../lib/i18n';
-import { CAMEROON_CITIES, USER_ROLES } from '../lib/supabase';
+import { CAMEROON_CITIES, supabase, USER_ROLES } from '../lib/supabase';
+import { ForgotPasswordFlow } from '../components/ForgotPasswordFlow';
 import type { UserRole } from '../types';
 
 export const AuthPage: React.FC = () => {
@@ -12,11 +13,20 @@ export const AuthPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const [mode, setMode] = useState<'login' | 'signup'>(
-    searchParams.get('mode') === 'signup' ? 'signup' : 'login'
+  const initialMode = searchParams.get('mode');
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot' | 'reset'>(
+    initialMode === 'signup'
+      ? 'signup'
+      : initialMode === 'forgot'
+      ? 'forgot'
+      : initialMode === 'reset'
+      ? 'reset'
+      : 'login'
   );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [resetNewPwd, setResetNewPwd] = useState('');
+  const [resetConfirmPwd, setResetConfirmPwd] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('+237 6');
   const [city, setCity] = useState('Yaoundé');
@@ -24,6 +34,52 @@ export const AuthPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+
+  // Support Supabase email recovery link callbacks automatically
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setMode('reset');
+        setErrorMsg('');
+      }
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  const handleEmailLinkPasswordUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setSuccessMsg('');
+    if (resetNewPwd.length < 6) {
+      setErrorMsg(
+        lang === 'fr'
+          ? 'Le mot de passe doit contenir au moins 6 caractères.'
+          : 'Password must be at least 6 characters.'
+      );
+      return;
+    }
+    if (resetNewPwd !== resetConfirmPwd) {
+      setErrorMsg(
+        lang === 'fr'
+          ? 'Les deux mots de passe ne correspondent pas.'
+          : 'Passwords do not match.'
+      );
+      return;
+    }
+    setLoading(true);
+    const { error } = await supabase.auth.updateUser({ password: resetNewPwd });
+    setLoading(false);
+    if (error) {
+      setErrorMsg(error.message);
+      return;
+    }
+    setSuccessMsg(
+      lang === 'fr'
+        ? 'Mot de passe mis à jour avec succès ! Redirection...'
+        : 'Password updated successfully! Redirecting...'
+    );
+    setTimeout(() => navigate('/profile'), 900);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,46 +137,135 @@ export const AuthPage: React.FC = () => {
               Supabase Auth & Database 🇨🇲
             </div>
             <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#0F1A17]">
-              {mode === 'login' ? t.auth.loginTitle : t.auth.signupTitle}
+              {mode === 'forgot'
+                ? lang === 'fr'
+                  ? 'Mot de passe oublié'
+                  : 'Forgot Your Password'
+                : mode === 'reset'
+                ? lang === 'fr'
+                  ? 'Nouveau mot de passe'
+                  : 'Choose a New Password'
+                : mode === 'login'
+                ? t.auth.loginTitle
+                : t.auth.signupTitle}
             </h1>
             <p className="text-sm text-slate-600 mt-1.5">
-              {mode === 'login' ? t.auth.loginSubtitle : t.auth.signupSubtitle}
+              {mode === 'forgot'
+                ? lang === 'fr'
+                  ? 'Vérifiez d’abord votre identité pour réinitialiser votre mot de passe en toute sécurité.'
+                  : 'Complete the identity verification steps first to safely reset your password.'
+                : mode === 'reset'
+                ? lang === 'fr'
+                  ? 'Saisissez votre nouveau mot de passe ci-dessous.'
+                  : 'Enter your new password below.'
+                : mode === 'login'
+                ? t.auth.loginSubtitle
+                : t.auth.signupSubtitle}
             </p>
           </div>
 
-          {/* Segmented Toggle */}
-          <div className="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 max-w-sm mx-auto mb-7">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login');
-                setErrorMsg('');
-              }}
-              className={`py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
-                mode === 'login'
-                  ? 'bg-[#007A5E] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {t.auth.tabLogin}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('signup');
-                setErrorMsg('');
-              }}
-              className={`py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
-                mode === 'signup'
-                  ? 'bg-[#007A5E] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {t.auth.tabSignup}
-            </button>
-          </div>
+          {/* Segmented Toggle (shown on login/signup) */}
+          {(mode === 'login' || mode === 'signup') && (
+            <div className="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 max-w-sm mx-auto mb-7">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('login');
+                  setErrorMsg('');
+                }}
+                className={`py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                  mode === 'login'
+                    ? 'bg-[#007A5E] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {t.auth.tabLogin}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('signup');
+                  setErrorMsg('');
+                }}
+                className={`py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                  mode === 'signup'
+                    ? 'bg-[#007A5E] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {t.auth.tabSignup}
+              </button>
+            </div>
+          )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          {mode === 'forgot' ? (
+            <ForgotPasswordFlow
+              initialEmail={email}
+              onBackToLogin={(prefill) => {
+                if (prefill) setEmail(prefill);
+                setPassword('');
+                setErrorMsg('');
+                setSuccessMsg('');
+                setMode('login');
+              }}
+            />
+          ) : mode === 'reset' ? (
+            <form onSubmit={handleEmailLinkPasswordUpdate} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    {lang === 'fr' ? 'Nouveau mot de passe *' : 'New Password *'}
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={resetNewPwd}
+                    onChange={(e) => setResetNewPwd(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#007A5E] text-sm outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    {lang === 'fr' ? 'Confirmer le mot de passe *' : 'Confirm Password *'}
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={resetConfirmPwd}
+                    onChange={(e) => setResetConfirmPwd(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#007A5E] text-sm outline-none"
+                  />
+                </div>
+              </div>
+              {errorMsg && (
+                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-[#CE1126]">
+                  {errorMsg}
+                </div>
+              )}
+              {successMsg && (
+                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-[#007A5E] flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4" />
+                  {successMsg}
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3.5 rounded-2xl bg-[#007A5E] hover:bg-[#005C46] text-white font-bold text-sm cursor-pointer"
+              >
+                {loading
+                  ? t.auth.loading
+                  : lang === 'fr'
+                  ? 'Mettre à jour mon mot de passe'
+                  : 'Update My Password'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-5">
             {mode === 'signup' && (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -248,6 +393,22 @@ export const AuthPage: React.FC = () => {
                     className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-[#007A5E] text-sm outline-none"
                   />
                 </div>
+                {mode === 'login' && (
+                  <div className="mt-1.5 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setErrorMsg('');
+                        setSuccessMsg('');
+                        setMode('forgot');
+                      }}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#007A5E] hover:text-[#005C46] hover:underline cursor-pointer"
+                    >
+                      <KeyRound className="w-3.5 h-3.5" />
+                      {lang === 'fr' ? 'Mot de passe oublié ?' : 'Forgot your password?'}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -276,6 +437,7 @@ export const AuthPage: React.FC = () => {
                 : t.auth.signupBtn}
             </button>
           </form>
+          )}
         </div>
       </div>
     </div>

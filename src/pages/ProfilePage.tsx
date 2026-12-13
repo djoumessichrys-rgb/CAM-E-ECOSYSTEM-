@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { getT } from '../lib/i18n';
-import { CAMEROON_CITIES, formatFCFA, getRoleMeta, USER_ROLES } from '../lib/supabase';
+import { CAMEROON_CITIES, formatFCFA, getRoleMeta, supabase, USER_ROLES } from '../lib/supabase';
 import { fetchMyUsageSummary, type MyUsageSummary } from '../lib/userDataStore';
 import { removeUserAvatar, uploadUserAvatar } from '../lib/communityHub';
 import { UserAvatar } from '../components/UserAvatar';
@@ -56,6 +56,12 @@ export const ProfilePage: React.FC = () => {
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarFeedback, setAvatarFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Recovery Security Question state
+  const [secQuestion, setSecQuestion] = useState('Quel est le nom de votre école ou lycée ?');
+  const [secAnswer, setSecAnswer] = useState('');
+  const [savingSec, setSavingSec] = useState(false);
+  const [secFeedback, setSecFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Stored usage data summary
   const [usageLoading, setUsageLoading] = useState(false);
@@ -161,6 +167,39 @@ export const ProfilePage: React.FC = () => {
       setTimeout(() => setAvatarFeedback(null), 3000);
     }
     setAvatarUploading(false);
+  };
+
+  const handleSaveSecurityQuestion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!secQuestion.trim() || secAnswer.trim().length < 2) {
+      setSecFeedback({
+        type: 'err',
+        text:
+          lang === 'fr'
+            ? 'Veuillez saisir une question et une réponse secrète (min 2 caractères).'
+            : 'Please provide both a security question and answer (min 2 chars).',
+      });
+      return;
+    }
+    setSavingSec(true);
+    setSecFeedback(null);
+    const { error } = await supabase.rpc('set_my_security_question', {
+      p_question: secQuestion.trim(),
+      p_answer: secAnswer.trim(),
+    });
+    setSavingSec(false);
+    if (error) {
+      setSecFeedback({ type: 'err', text: error.message });
+      return;
+    }
+    setSecAnswer('');
+    setSecFeedback({
+      type: 'ok',
+      text:
+        lang === 'fr'
+          ? '🔐 Question de sécurité enregistrée ! Elle sera exigée en cas d’oubli de mot de passe.'
+          : '🔐 Security question saved! It will be required if you ever reset your password.',
+    });
   };
 
   const handleExportMyData = () => {
@@ -478,6 +517,108 @@ export const ProfilePage: React.FC = () => {
             >
               <Save className="w-4 h-4" />
               {saving ? t.auth.loading : t.profile.saveChanges}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Security Question Setup Card for Verified Forgot Password */}
+      {tab === 'info' && (
+        <form
+          onSubmit={handleSaveSecurityQuestion}
+          className="bg-white rounded-3xl border border-emerald-200 p-6 sm:p-8 shadow-sm space-y-4"
+        >
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-[#007A5E] flex items-center justify-center shrink-0">
+              <Shield className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-display font-bold text-base sm:text-lg text-[#0F1A17]">
+                {lang === 'fr'
+                  ? 'Sécurité & Vérification (Mot de passe oublié)'
+                  : 'Security & Recovery Verification (Forgot Password)'}
+              </h3>
+              <p className="text-xs text-slate-600 mt-0.5">
+                {lang === 'fr'
+                  ? 'Ajoutez une question secrète personnelle (réponse chiffrée en SHA-256). En cas d’oubli de mot de passe, elle renforce la vérification de votre identité.'
+                  : 'Add a personal security question (answer stored SHA-256 hashed). It strengthens identity verification if you ever need to reset your password.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                {lang === 'fr' ? 'Question secrète' : 'Security Question'}
+              </label>
+              <select
+                value={secQuestion}
+                onChange={(e) => setSecQuestion(e.target.value)}
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white focus:border-[#007A5E] outline-none"
+              >
+                <option value="Quel est le nom de votre école ou lycée ?">
+                  {lang === 'fr'
+                    ? 'Quel est le nom de votre école ou lycée ?'
+                    : 'What is the name of your school or high school?'}
+                </option>
+                <option value="Quel est votre quartier d'enfance au Cameroun ?">
+                  {lang === 'fr'
+                    ? "Quel est votre quartier d'enfance au Cameroun ?"
+                    : 'What was your childhood neighborhood?'}
+                </option>
+                <option value="Quel est le prénom de votre meilleur ami ?">
+                  {lang === 'fr'
+                    ? 'Quel est le prénom de votre meilleur ami ?'
+                    : "What is your best friend's first name?"}
+                </option>
+                <option value="Quel est votre plat camerounais préféré ?">
+                  {lang === 'fr'
+                    ? 'Quel est votre plat camerounais préféré ?'
+                    : 'What is your favorite Cameroonian dish?'}
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                {lang === 'fr' ? 'Votre réponse secrète' : 'Your Secret Answer'}
+              </label>
+              <input
+                type="password"
+                value={secAnswer}
+                onChange={(e) => setSecAnswer(e.target.value)}
+                placeholder={lang === 'fr' ? 'Saisissez votre réponse secrète...' : 'Enter your secret answer...'}
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:border-[#007A5E] outline-none"
+              />
+            </div>
+          </div>
+
+          {secFeedback && (
+            <div
+              className={`p-3 rounded-xl text-xs font-bold border ${
+                secFeedback.type === 'ok'
+                  ? 'bg-emerald-50 text-[#005C46] border-emerald-200'
+                  : 'bg-rose-50 text-[#CE1126] border-rose-200'
+              }`}
+            >
+              {secFeedback.text}
+            </div>
+          )}
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={savingSec}
+              className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[#FCD116] font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <Shield className="w-4 h-4" />
+              {savingSec
+                ? lang === 'fr'
+                  ? 'Enregistrement...'
+                  : 'Saving...'
+                : lang === 'fr'
+                ? 'Enregistrer ma question secrète'
+                : 'Save Security Question'}
             </button>
           </div>
         </form>

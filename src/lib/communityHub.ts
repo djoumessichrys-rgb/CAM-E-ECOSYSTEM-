@@ -8,7 +8,7 @@ import type {
   UserRole,
 } from '../types';
 
-const LOCAL_NOTIF_READS_KEY = 'cam_e_notif_reads_v1';
+const LOCAL_NOTIF_READS_PREFIX = 'cam_e_notif_reads_v2_';
 const LOCAL_AI_MATCHED_KEY = 'cam_e_ai_matched_pubs_v1';
 
 function norm(s: string): string {
@@ -236,23 +236,25 @@ export async function triggerAIMatchedOpportunityNotification(params: {
   return best.pub;
 }
 
-export function getLocalReadNotificationIds(): Set<string> {
+export function getLocalReadNotificationIds(userId?: string | null): Set<string> {
   try {
-    const raw = safeStorage.getItem(LOCAL_NOTIF_READS_KEY);
+    const key = `${LOCAL_NOTIF_READS_PREFIX}${userId || 'guest'}`;
+    const raw = safeStorage.getItem(key);
     return new Set(raw ? (JSON.parse(raw) as string[]) : []);
   } catch {
     return new Set();
   }
 }
 
-export function addLocalReadNotificationIds(ids: string[]) {
-  const set = getLocalReadNotificationIds();
+export function addLocalReadNotificationIds(ids: string[], userId?: string | null) {
+  const key = `${LOCAL_NOTIF_READS_PREFIX}${userId || 'guest'}`;
+  const set = getLocalReadNotificationIds(userId);
   for (const id of ids) set.add(id);
-  safeStorage.setItem(LOCAL_NOTIF_READS_KEY, JSON.stringify(Array.from(set).slice(-200)));
+  safeStorage.setItem(key, JSON.stringify(Array.from(set).slice(-200)));
 }
 
 export async function fetchUserNotifications(userId?: string | null): Promise<NotificationItem[]> {
-  const localReads = getLocalReadNotificationIds();
+  const localReads = getLocalReadNotificationIds(userId);
   try {
     const query = userId
       ? supabase
@@ -260,13 +262,13 @@ export async function fetchUserNotifications(userId?: string | null): Promise<No
           .select('*')
           .or(`user_id.is.null,user_id.eq.${userId}`)
           .order('created_at', { ascending: false })
-          .limit(40)
+          .limit(50)
       : supabase
           .from('notifications')
           .select('*')
           .is('user_id', null)
           .order('created_at', { ascending: false })
-          .limit(20);
+          .limit(25);
 
     const [notifRes, readsRes] = await Promise.all([
       query,
@@ -294,7 +296,7 @@ export async function markNotificationRead(
   notif: NotificationItem,
   userId?: string | null
 ): Promise<void> {
-  addLocalReadNotificationIds([notif.id]);
+  addLocalReadNotificationIds([notif.id], userId);
   if (!userId) return;
   try {
     if (notif.user_id === userId) {
@@ -315,7 +317,7 @@ export async function markAllNotificationsRead(
 ): Promise<void> {
   const unread = notifs.filter((n) => !n.is_read);
   if (unread.length === 0) return;
-  addLocalReadNotificationIds(unread.map((n) => n.id));
+  addLocalReadNotificationIds(unread.map((n) => n.id), userId);
   if (!userId) return;
   try {
     const personalIds = unread.filter((n) => n.user_id === userId).map((n) => n.id);
