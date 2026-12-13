@@ -1,7 +1,7 @@
 import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppProvider, useApp } from './contexts/AppContext';
-import { Navbar } from './components/Navbar';
+import { MobileBottomBar, Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { NotificationBannerAndToast } from './components/NotificationBannerAndToast';
 import { DynamicDomainModal } from './components/DynamicDomainModal';
@@ -121,6 +121,8 @@ export function App() {
               </main>
               <Footer />
             </div>
+
+            <MobileBottomBar />
 
             {/* Global Interactive Modals */}
             <DynamicDomainModal />

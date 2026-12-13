@@ -658,7 +658,7 @@ export const ChatPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-0 sm:px-6 py-0 sm:py-4">
-      <div className="bg-white sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 h-[calc(100dvh-160px)] sm:h-[calc(100dvh-145px)] min-h-[460px]">
+      <div className="bg-white sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 h-[calc(100dvh-225px)] lg:h-[calc(100dvh-145px)] min-h-[420px]">
         {/* Left Sidebar: Providers + Registered Members Tabs */}
         <aside
           className={`lg:col-span-4 border-r border-slate-200 flex flex-col bg-white ${

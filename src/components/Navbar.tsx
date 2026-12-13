@@ -3,12 +3,14 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
   BookOpen,
+  Compass,
   Crown,
   Globe,
   Home,
   LogOut,
   MessageCircle,
   Newspaper,
+  PlusCircle,
   Sparkles,
   User,
 } from 'lucide-react';
@@ -272,5 +274,80 @@ export const Navbar: React.FC = () => {
         </div>
       </nav>
     </header>
+  );
+};
+
+export const MobileBottomBar: React.FC = () => {
+  const { lang, user, profile, setDynamicModalOpen } = useApp();
+  const t = getT(lang);
+  const location = useLocation();
+
+  const isActive = (path: string) =>
+    path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
+
+  return (
+    <nav
+      aria-label="Mobile quick navigation"
+      className="lg:hidden shrink-0 w-full z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
+    >
+      <div className="grid grid-cols-5 h-15 items-center">
+        <Link
+          to="/"
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
+            isActive('/') ? 'text-[#007A5E]' : 'text-slate-500'
+          }`}
+        >
+          <Home className="w-5 h-5" />
+          <span>{t.nav.home}</span>
+        </Link>
+        <Link
+          to="/actualites"
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
+            isActive('/actualites') ? 'text-[#007A5E]' : 'text-slate-500'
+          }`}
+        >
+          <Newspaper className="w-5 h-5" />
+          <span>{lang === 'fr' ? 'Actus' : 'News'}</span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => setDynamicModalOpen(true)}
+          className="flex flex-col items-center justify-center -mt-4 cursor-pointer"
+        >
+          <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#007A5E] via-[#CE1126] to-[#E5A900] text-white flex items-center justify-center shadow-lg shadow-emerald-900/25 ring-4 ring-white">
+            <PlusCircle className="w-6 h-6" />
+          </span>
+          <span className="text-[10px] font-bold text-[#007A5E] mt-0.5">
+            {lang === 'fr' ? 'Autre' : 'Other'}
+          </span>
+        </button>
+        <Link
+          to="/chat"
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
+            isActive('/chat') ? 'text-[#007A5E]' : 'text-slate-500'
+          }`}
+        >
+          <MessageCircle className="w-5 h-5" />
+          <span>{lang === 'fr' ? 'Chat' : 'Chat'}</span>
+        </Link>
+        <Link
+          to={user ? '/profile' : '/auth'}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
+            isActive('/profile') || isActive('/auth') ? 'text-[#007A5E]' : 'text-slate-500'
+          }`}
+        >
+          {user && profile?.avatar_url ? (
+            <UserAvatar src={profile.avatar_url} name={profile.full_name} size="xs" />
+          ) : user ? (
+            <User className="w-5 h-5" />
+          ) : (
+            <Compass className="w-5 h-5" />
+          )}
+          <span>
+            {user ? (lang === 'fr' ? 'Profil' : 'Profile') : lang === 'fr' ? 'Compte' : 'Auth'}
+          </span>
+        </Link>
+      </div>
+    </nav>
   );
 };

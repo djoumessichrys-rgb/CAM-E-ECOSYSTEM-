@@ -87,7 +87,7 @@ export const NotificationBannerAndToast: React.FC = () => {
 
       {/* Real-Time Floating Toast Popup when a new notification arrives */}
       {toastNotif && (
-        <div className="fixed bottom-5 right-3 sm:right-6 left-3 sm:left-auto sm:w-[390px] z-[98]">
+        <div className="fixed bottom-20 lg:bottom-5 right-3 sm:right-6 left-3 sm:left-auto sm:w-[390px] z-[98]">
           <div className="bg-white rounded-2xl shadow-2xl border-2 border-[#007A5E]/40 p-4 flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
               {getNotifIcon(toastNotif.type)}
