@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { AppProvider } from './contexts/AppContext';
-import { Navbar } from './components/Navbar';
+import { AppProvider, useApp } from './contexts/AppContext';
+import { MobileBottomBar, Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { NotificationBannerAndToast } from './components/NotificationBannerAndToast';
 import { DynamicDomainModal } from './components/DynamicDomainModal';
 import { MobileMoneyModal } from './components/MobileMoneyModal';
 import { BecomeProviderModal } from './components/BecomeProviderModal';
@@ -12,13 +13,90 @@ import { EducationHubPage } from './pages/EducationHubPage';
 import { ChatPage } from './pages/ChatPage';
 import { AuthPage } from './pages/AuthPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { NewsOpportunitiesPage } from './pages/NewsOpportunitiesPage';
+import { NotificationsPage } from './pages/NotificationsPage';
+
+const LazyOwnerAdminPage = React.lazy(() =>
+  import('./pages/OwnerAdminPage').then((mod) => ({ default: mod.OwnerAdminPage }))
+);
+
+const HiddenOwnerRoute: React.FC = () => {
+  const { user, isOwner, authLoading } = useApp();
+  if (authLoading) return null;
+  if (!user || !isOwner) return <Navigate to="/" replace />;
+  return (
+    <Suspense fallback={null}>
+      <LazyOwnerAdminPage />
+    </Suspense>
+  );
+};
 
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    const scroller = document.getElementById('app-scroll-container');
+    if (scroller) {
+      scroller.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
   }, [pathname]);
   return null;
+};
+
+const AppShell: React.FC = () => {
+  const { pathname } = useLocation();
+  const isHomePage = pathname === '/';
+  const isFullViewportWorkspace = pathname.startsWith('/chat');
+
+  return (
+    <div className="h-[100dvh] w-full max-w-[100vw] overflow-hidden flex flex-col bg-[#F7F8FA] text-[#18181B]">
+      {/* Static Top Head Band Function */}
+      <div className="shrink-0 z-40">
+        <Navbar />
+        <NotificationBannerAndToast />
+      </div>
+
+      {/* Full-Board Page Workspace — Occupies 100% of the Board Between Head Band & Bottom Band */}
+      <div
+        id="app-scroll-container"
+        className={`flex-1 min-h-0 w-full flex flex-col ${
+          isFullViewportWorkspace
+            ? 'overflow-hidden'
+            : 'overflow-y-auto overflow-x-hidden overscroll-contain'
+        }`}
+      >
+        <main
+          className={`flex-1 w-full min-w-0 flex flex-col ${
+            isFullViewportWorkspace ? 'min-h-0 h-full' : 'min-h-full'
+          }`}
+        >
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/domain/:slug" element={<DomainPage />} />
+            <Route path="/actualites" element={<NewsOpportunitiesPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/education-hub" element={<EducationHubPage />} />
+            <Route path="/chat" element={<ChatPage />} />
+            <Route path="/chat/:providerId" element={<ChatPage />} />
+            <Route path="/auth" element={<AuthPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/owner-admin" element={<HiddenOwnerRoute />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+        {isHomePage && <Footer />}
+      </div>
+
+      {/* Static Bottom Band Function */}
+      <MobileBottomBar />
+
+      {/* Global Interactive Modals */}
+      <DynamicDomainModal />
+      <MobileMoneyModal />
+      <BecomeProviderModal />
+    </div>
+  );
 };
 
 class AppErrorBoundary extends React.Component<
@@ -70,27 +148,7 @@ export function App() {
       <AppProvider>
         <BrowserRouter>
           <ScrollToTop />
-          <div className="min-h-screen flex flex-col bg-[#F7FAF8] text-[#0F1A17]">
-            <Navbar />
-            <main className="flex-1">
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/domain/:slug" element={<DomainPage />} />
-                <Route path="/education-hub" element={<EducationHubPage />} />
-                <Route path="/chat" element={<ChatPage />} />
-                <Route path="/chat/:providerId" element={<ChatPage />} />
-                <Route path="/auth" element={<AuthPage />} />
-                <Route path="/profile" element={<ProfilePage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </main>
-            <Footer />
-
-            {/* Global Interactive Modals */}
-            <DynamicDomainModal />
-            <MobileMoneyModal />
-            <BecomeProviderModal />
-          </div>
+          <AppShell />
         </BrowserRouter>
       </AppProvider>
     </AppErrorBoundary>

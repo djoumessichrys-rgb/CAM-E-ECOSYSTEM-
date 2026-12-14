@@ -2,15 +2,25 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import type { User } from '@supabase/supabase-js';
 import { supabase, slugifyDomain } from '../lib/supabase';
 import { safeStorage } from '../lib/safeStorage';
+import { isOwnerAccount, logUserActivity } from '../lib/userDataStore';
+import {
+  buildUserAIHistoryText,
+  fetchUserNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '../lib/communityHub';
 import { FALLBACK_DOMAINS, FALLBACK_EXAMS, FALLBACK_PROVIDERS } from '../data/fallbackData';
 import { generateDynamicDomainBundle } from '../lib/dynamicDomainGenerator';
 import type {
+  AIMessage,
   DomainItem,
   ExamItem,
   Language,
+  NotificationItem,
   OrderItem,
   PaymentMethod,
   ProviderItem,
+  PublicationItem,
   UserProfile,
   UserRole,
 } from '../types';
@@ -57,12 +67,23 @@ interface AppContextValue {
   toggleLang: () => void;
   user: User | null;
   profile: UserProfile | null;
+  isOwner: boolean;
   authLoading: boolean;
   supabaseConnected: boolean;
   domains: DomainItem[];
   providers: ProviderItem[];
   exams: ExamItem[];
   orders: OrderItem[];
+  publications: PublicationItem[];
+  notifications: NotificationItem[];
+  unreadNotificationsCount: number;
+  onlineUserIds: Set<string>;
+  userAIHistoryText: string;
+  refreshPublications: () => Promise<void>;
+  refreshNotifications: () => Promise<void>;
+  markNotifRead: (notif: NotificationItem) => Promise<void>;
+  markAllNotifsRead: () => Promise<void>;
+  appendAIContextSnippet: (text: string) => void;
   signUp: (payload: SignUpPayload) => Promise<{ error: string | null }>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
@@ -125,6 +146,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [exams, setExams] = useState<ExamItem[]>(FALLBACK_EXAMS);
   const [orders, setOrders] = useState<OrderItem[]>(() => readLocalJson<OrderItem[]>(LOCAL_ORDERS_KEY, []));
+  const [publications, setPublications] = useState<PublicationItem[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(() => new Set());
+  const [userAIHistoryText, setUserAIHistoryText] = useState<string>('');
 
   const [dynamicModalOpen, setDynamicModalOpen] = useState(false);
   const [paymentTarget, setPaymentTarget] = useState<ProviderItem | null>(null);
@@ -152,7 +177,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .single();
 
       if (!error && data) {
-        setProfile(data as UserProfile);
+        const fetched = data as UserProfile;
+        if (fetched.account_status === 'suspended' && !isOwnerAccount(fetched, u.email)) {
+          await supabase.auth.signOut();
+          setUser(null);
+          setProfile(null);
+          return;
+        }
+        setProfile(fetched);
         return;
       }
       // Fallback create profile if trigger didn't run yet
@@ -308,28 +340,64 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             preferred_language: lang,
           };
           await supabase.from('profiles').upsert(newProfile);
-          setProfile(newProfile);
+          await fetchUserProfile(data.user);
+          logUserActivity({
+            userId: data.user.id,
+            userEmail: payload.email.trim(),
+            userName: payload.full_name.trim(),
+            eventType: 'auth_signup',
+            summary: `Inscription (${payload.role}, ${payload.city})`,
+            metadata: { role: payload.role, city: payload.city },
+          });
         }
         return { error: null };
       } catch (err) {
         return { error: err instanceof Error ? err.message : 'Erreur réseau Supabase' };
       }
     },
-    [lang]
+    [fetchUserProfile, lang]
   );
 
   const signIn = useCallback(async (email: string, password: string): Promise<{ error: string | null }> => {
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
       if (error) return { error: error.message };
+      if (data.user) {
+        const { data: profCheck } = await supabase
+          .from('profiles')
+          .select('account_status, is_owner, email')
+          .eq('id', data.user.id)
+          .single();
+        if (
+          profCheck?.account_status === 'suspended' &&
+          !isOwnerAccount(profCheck as UserProfile, data.user.email)
+        ) {
+          await supabase.auth.signOut();
+          setUser(null);
+          setProfile(null);
+          return {
+            error:
+              lang === 'fr'
+                ? 'Ce compte a été suspendu. Contactez le support CAM-E-ECOSYSTEM.'
+                : 'This account has been suspended. Please contact CAM-E-ECOSYSTEM support.',
+          };
+        }
+        logUserActivity({
+          userId: data.user.id,
+          userEmail: data.user.email,
+          userName: data.user.user_metadata?.full_name || data.user.email,
+          eventType: 'auth_login',
+          summary: `Connexion au compte`,
+        });
+      }
       return { error: null };
     } catch (err) {
       return { error: err instanceof Error ? err.message : 'Erreur réseau Supabase' };
     }
-  }, []);
+  }, [lang]);
 
   const signOut = useCallback(async () => {
     try {
@@ -361,6 +429,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             updated_at: new Date().toISOString(),
           });
         if (error) return { error: error.message };
+        logUserActivity({
+          userId: user.id,
+          userEmail: updated.email || user.email,
+          userName: updated.full_name,
+          eventType: 'profile_updated',
+          summary: `Profil mis à jour (${updated.role}, ${updated.city})`,
+        });
         return { error: null };
       } catch (err) {
         return { error: err instanceof Error ? err.message : 'Update failed' };
@@ -498,9 +573,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return [...prev, ...additions];
       });
 
+      logUserActivity({
+        userId: user?.id ?? null,
+        userEmail: user?.email ?? profile?.email ?? null,
+        userName: profile?.full_name ?? null,
+        eventType: 'domain_created',
+        domainSlug: savedDomain.slug,
+        summary: `Nouveau domaine créé : ${savedDomain.name_fr}`,
+      });
+
       return savedDomain;
     },
-    [domains, user]
+    [domains, profile, user]
   );
 
   const addProvider = useCallback(
@@ -571,9 +655,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setProviders((prev) => [finalProvider, ...prev]);
       const localCustom = readLocalJson<ProviderItem[]>(LOCAL_CUSTOM_PROVIDERS_KEY, []);
       safeStorage.setItem(LOCAL_CUSTOM_PROVIDERS_KEY, JSON.stringify([finalProvider, ...localCustom]));
+      logUserActivity({
+        userId: user?.id ?? null,
+        userEmail: user?.email ?? profile?.email ?? null,
+        userName: profile?.full_name ?? finalProvider.name,
+        eventType: 'provider_registered',
+        domainSlug: finalProvider.domain_slug,
+        summary: `Prestataire publié : ${finalProvider.name} (${finalProvider.price_fcfa} FCFA)`,
+      });
       return { provider: finalProvider, error: null };
     },
-    [user]
+    [profile, user]
   );
 
   const createOrder = useCallback(
@@ -644,9 +736,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return next;
       });
       setLastOrderNotification(savedOrder);
+      logUserActivity({
+        userId: user?.id ?? null,
+        userEmail: user?.email ?? profile?.email ?? null,
+        userName: savedOrder.customer_name,
+        eventType: 'order_created',
+        domainSlug: savedOrder.domain_slug,
+        summary: `Commande ${savedOrder.reference} — ${savedOrder.amount_fcfa} FCFA (${savedOrder.provider_name})`,
+        metadata: { reference: savedOrder.reference, method: savedOrder.payment_method, amount_fcfa: savedOrder.amount_fcfa },
+      });
       return savedOrder;
     },
-    [lang, user]
+    [lang, profile, user]
   );
 
   const incrementExamDownload = useCallback(async (examId: string) => {
@@ -655,6 +756,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     const target = exams.find((e) => e.id === examId);
     if (!target) return;
+    logUserActivity({
+      userId: user?.id ?? null,
+      userEmail: user?.email ?? profile?.email ?? null,
+      userName: profile?.full_name ?? null,
+      eventType: 'exam_downloaded',
+      domainSlug: 'education',
+      summary: `Épreuve téléchargée : ${target.title_fr}`,
+      metadata: { examId, examType: target.exam_type, year: target.year },
+    });
     try {
       await supabase
         .from('exams')
@@ -663,7 +773,176 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {
       // ignore offline
     }
-  }, [exams]);
+  }, [exams, profile, user]);
+
+  const refreshPublications = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('publications')
+        .select('*')
+        .eq('status', 'published')
+        .not('authorized_by', 'is', null)
+        .order('is_featured', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(80);
+      if (!error && data) {
+        setPublications(data as PublicationItem[]);
+      }
+    } catch {
+      // ignore offline
+    }
+  }, []);
+
+  const refreshNotifications = useCallback(async () => {
+    const items = await fetchUserNotifications(user?.id ?? null);
+    setNotifications(items);
+  }, [user?.id]);
+
+  const markNotifRead = useCallback(
+    async (notif: NotificationItem) => {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
+      );
+      await markNotificationRead(notif, user?.id ?? null);
+    },
+    [user?.id]
+  );
+
+  const markAllNotifsRead = useCallback(async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    await markAllNotificationsRead(notifications, user?.id ?? null);
+  }, [notifications, user?.id]);
+
+  const appendAIContextSnippet = useCallback((text: string) => {
+    if (!text.trim()) return;
+    setUserAIHistoryText((prev) => `${text} ${prev}`.slice(0, 12000));
+  }, []);
+
+  // Hydrate published Owner-authorized publications + live notifications + user's AI conversation context
+  useEffect(() => {
+    refreshPublications();
+  }, [refreshPublications]);
+
+  useEffect(() => {
+    refreshNotifications();
+
+    if (user?.id) {
+      supabase
+        .from('ai_messages')
+        .select('id, role, content, domain_slug, created_at')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(60)
+        .then(({ data }) => {
+          if (data && data.length > 0) {
+            setUserAIHistoryText(buildUserAIHistoryText(data as AIMessage[]));
+          }
+        });
+    } else {
+      setUserAIHistoryText('');
+    }
+  }, [refreshNotifications, user?.id]);
+
+  // Real-time Supabase channels for Publications & Notifications
+  useEffect(() => {
+    const channel = supabase
+      .channel(`community-hub-${user?.id || 'guest'}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'publications' },
+        () => {
+          refreshPublications();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'notifications' },
+        () => {
+          refreshNotifications();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [refreshNotifications, refreshPublications, user?.id]);
+
+  // Global Real-Time Online Presence + Last-Seen DB Heartbeat
+  useEffect(() => {
+    const presenceKey = user?.id || `guest-${Math.random().toString(36).slice(2, 10)}`;
+    const presenceChannel = supabase.channel('cam-e-online-presence', {
+      config: { presence: { key: presenceKey } },
+    });
+
+    const syncOnlineIds = () => {
+      const state = presenceChannel.presenceState<{ user_id?: string }>();
+      const next = new Set<string>();
+      for (const [key, presences] of Object.entries(state)) {
+        if (key && !key.startsWith('guest-')) {
+          next.add(key);
+        }
+        if (Array.isArray(presences)) {
+          for (const p of presences) {
+            if (p?.user_id) next.add(p.user_id);
+          }
+        }
+      }
+      if (user?.id) next.add(user.id);
+      setOnlineUserIds(next);
+    };
+
+    presenceChannel
+      .on('presence', { event: 'sync' }, syncOnlineIds)
+      .on('presence', { event: 'join' }, syncOnlineIds)
+      .on('presence', { event: 'leave' }, syncOnlineIds)
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED' && user?.id) {
+          try {
+            await presenceChannel.track({
+              user_id: user.id,
+              online_at: new Date().toISOString(),
+            });
+          } catch {
+            // ignore track error
+          }
+        }
+      });
+
+    let intervalId: number | null = null;
+    const sendHeartbeat = () => {
+      if (!user?.id) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      supabase.rpc('heartbeat_presence').then(() => {});
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        sendHeartbeat();
+        if (user?.id) {
+          presenceChannel
+            .track({ user_id: user.id, online_at: new Date().toISOString() })
+            .catch(() => {});
+        }
+      }
+    };
+
+    if (user?.id) {
+      sendHeartbeat();
+      intervalId = window.setInterval(sendHeartbeat, 45000);
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+
+    return () => {
+      if (intervalId !== null) window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      supabase.removeChannel(presenceChannel);
+    };
+  }, [user?.id]);
+
+  const unreadNotificationsCount = notifications.filter((n) => !n.is_read).length;
+
+  const isOwner = !authLoading && Boolean(user) && isOwnerAccount(profile, user?.email);
 
   return (
     <AppContext.Provider
@@ -673,12 +952,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleLang,
         user,
         profile,
+        isOwner,
         authLoading,
         supabaseConnected,
         domains,
         providers,
         exams,
         orders,
+        publications,
+        notifications,
+        unreadNotificationsCount,
+        onlineUserIds,
+        userAIHistoryText,
+        refreshPublications,
+        refreshNotifications,
+        markNotifRead,
+        markAllNotifsRead,
+        appendAIContextSnippet,
         signUp,
         signIn,
         signOut,
