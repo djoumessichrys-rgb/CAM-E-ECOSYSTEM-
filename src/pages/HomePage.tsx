@@ -115,50 +115,40 @@ export const HomePage: React.FC = () => {
   const customCount = domains.filter((d) => d.is_custom).length;
 
   return (
-    <div className="w-full flex-1 pb-8">
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden bg-[#062920] text-white">
-        {/* Background Custom Cameroon Illustration */}
-        <img
-          src={`${import.meta.env?.BASE_URL || '/'}hero-cameroon-ecosystem.png`}
-          alt="CAM-E-ECOSYSTEM Cameroon Digital Future"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-40 scale-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-br from-[#04241B]/95 via-[#005B45]/82 to-[#0A1F1A]/90" />
-
-        <div className="relative w-full px-3 sm:px-6 pt-8 pb-12 sm:pt-12 sm:pb-16">
-          <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/12 backdrop-blur-md border border-white/20 text-xs sm:text-sm font-semibold text-[#FCD116] mb-5">
+    <div className="w-full flex-1 bg-[#F7F8FA] pb-8">
+      {/* Calm, High-Visibility Interacting Board Welcome & Universal Prompt Header */}
+      <section className="w-full bg-white border-b border-slate-200/90">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-7 sm:py-9">
+          <div className="space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-xs font-semibold text-[#005C46]">
               <span>{t.hero.badge}</span>
             </div>
 
-            <h1 className="font-display font-bold text-3xl sm:text-5xl lg:text-[52px] tracking-tight leading-[1.08]">
+            <h1 className="font-display font-bold text-2xl sm:text-4xl tracking-tight leading-tight text-slate-900">
               {t.hero.titleLine1}{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FCD116] via-[#FFE57F] to-white">
-                {t.hero.titleHighlight}
-              </span>
+              <span className="text-[#007A5E]">{t.hero.titleHighlight}</span>
             </h1>
 
-            <p className="mt-4 text-sm sm:text-lg text-emerald-50/90 leading-relaxed max-w-2xl">
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
               {t.hero.subtitle}
             </p>
 
-            {/* Universal Search OR Instant Dynamic Domain Creator Bar */}
-            <form onSubmit={handleHeroSearchSubmit} className="mt-7">
-              <div className="flex flex-col sm:flex-row gap-2.5 p-2 rounded-2xl bg-white/96 shadow-2xl shadow-black/30 border border-white">
+            {/* Clean Unified Arena-Style Search / Instant Domain Creator Bar */}
+            <form onSubmit={handleHeroSearchSubmit} className="pt-1">
+              <div className="flex flex-col sm:flex-row gap-2 p-1.5 rounded-2xl bg-[#F7F8FA] focus-within:bg-white border border-slate-200 focus-within:border-[#007A5E]/60 focus-within:ring-2 focus-within:ring-[#007A5E]/10 transition-all">
                 <div className="flex-1 flex items-center gap-2.5 px-3">
-                  <Search className="w-5 h-5 text-[#007A5E] shrink-0" />
+                  <Search className="w-5 h-5 text-slate-400 shrink-0" />
                   <input
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={t.hero.searchPlaceholder}
-                    className="w-full py-2.5 text-sm sm:text-base text-slate-900 placeholder:text-slate-400 outline-none font-medium"
+                    className="w-full py-2.5 bg-transparent text-[15px] text-slate-900 placeholder:text-slate-400 outline-none"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="px-6 py-3 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4 text-[#FCD116]" />
                   {t.hero.searchButton}
@@ -168,21 +158,21 @@ export const HomePage: React.FC = () => {
 
             {/* Instant Dynamic Domain Banner when query does not yet exist */}
             {query.trim().length >= 2 && !exactMatchExists && (
-              <div className="mt-3 p-4 rounded-2xl bg-gradient-to-r from-amber-400/25 via-[#007A5E]/40 to-[#CE1126]/30 backdrop-blur-md border border-[#FCD116]/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <Wand2 className="w-5 h-5 text-[#FCD116] shrink-0 mt-0.5" />
+                  <Wand2 className="w-5 h-5 text-[#007A5E] shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-bold text-sm text-white">
-                      {t.hero.createNowCta} « <span className="text-[#FCD116]">{query.trim()}</span> »
+                    <div className="font-semibold text-sm text-slate-900">
+                      {t.hero.createNowCta} « <span className="text-[#007A5E]">{query.trim()}</span> »
                     </div>
-                    <p className="text-xs text-emerald-100 mt-0.5">{t.hero.createNowDesc}</p>
+                    <p className="text-xs text-slate-600 mt-0.5">{t.hero.createNowDesc}</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   disabled={creatingInline}
                   onClick={() => handleInstantCreate(query)}
-                  className="shrink-0 px-4 py-2.5 rounded-xl bg-[#FCD116] hover:bg-[#f0c500] text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition-all cursor-pointer"
+                  className="shrink-0 px-4 py-2 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
                 >
                   {creatingInline
                     ? t.auth.loading
@@ -193,22 +183,22 @@ export const HomePage: React.FC = () => {
               </div>
             )}
 
-            {/* Key Ecosystem Metrics */}
-            <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {/* Calm Compact Ecosystem Metrics */}
+            <div className="pt-2 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {[
-                { value: `${domains.length}+ ∞`, label: t.hero.statDomains, accent: 'text-[#FCD116]' },
-                { value: `${providers.length}+`, label: t.hero.statProviders, accent: 'text-emerald-300' },
-                { value: `${domains.length} IA`, label: t.hero.statAI, accent: 'text-white' },
-                { value: `${exams.length}+`, label: t.hero.statExams, accent: 'text-rose-300' },
+                { value: `${domains.length}+ ∞`, label: t.hero.statDomains },
+                { value: `${providers.length}+`, label: t.hero.statProviders },
+                { value: `${domains.length} IA`, label: t.hero.statAI },
+                { value: `${exams.length}+`, label: t.hero.statExams },
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="px-4 py-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15"
+                  className="px-3.5 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200/80"
                 >
-                  <div className={`font-display font-bold text-xl sm:text-2xl ${stat.accent}`}>
+                  <div className="font-display font-bold text-lg sm:text-xl text-[#007A5E]">
                     {stat.value}
                   </div>
-                  <div className="text-[11px] sm:text-xs text-emerald-100/85 font-medium mt-0.5">
+                  <div className="text-xs text-slate-500 font-medium mt-0.5">
                     {stat.label}
                   </div>
                 </div>
@@ -452,30 +442,27 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* Education Hub Highlight Banner */}
-      <section className="w-full px-3 sm:px-6 mt-10 sm:mt-14">
-        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#005C46] via-[#007A5E] to-[#0E4A3E] text-white p-6 sm:p-10 shadow-xl">
-          <div className="absolute -right-12 -top-12 w-60 h-60 rounded-full bg-[#FCD116]/15 blur-2xl pointer-events-none" />
-          <div className="absolute -left-10 -bottom-12 w-52 h-52 rounded-full bg-[#CE1126]/20 blur-2xl pointer-events-none" />
-
-          <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      {/* Calm Education Hub Highlight Card */}
+      <section className="w-full px-3 sm:px-6 mt-10">
+        <div className="rounded-2xl bg-white border border-slate-200/90 p-6 sm:p-8 shadow-2xs">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FCD116] text-slate-950 font-extrabold text-xs tracking-wide mb-3">
-                <BookOpen className="w-3.5 h-3.5" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-[#005C46] border border-emerald-200/80 font-semibold text-xs mb-3">
+                <BookOpen className="w-3.5 h-3.5 text-[#007A5E]" />
                 {t.home.eduBannerBadge}
               </span>
-              <h2 className="font-display font-bold text-2xl sm:text-3xl leading-tight">
+              <h2 className="font-display font-bold text-xl sm:text-2xl leading-tight text-slate-900">
                 {t.home.eduBannerTitle}
               </h2>
-              <p className="text-sm sm:text-base text-emerald-50/90 mt-2 leading-relaxed">
+              <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                 {t.home.eduBannerDesc}
               </p>
-              <div className="flex flex-wrap gap-2 mt-4">
+              <div className="flex flex-wrap gap-1.5 mt-4">
                 {['BEPC', 'Probatoire', 'BAC A/C/D/TI', 'Concours ENS', 'Concours ENAM'].map(
                   (badge) => (
                     <span
                       key={badge}
-                      className="px-3 py-1 rounded-full bg-white/15 border border-white/20 text-xs font-bold"
+                      className="px-2.5 py-1 rounded-full bg-[#F7F8FA] border border-slate-200 text-xs font-medium text-slate-700"
                     >
                       {badge}
                     </span>
@@ -484,10 +471,10 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
+            <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
               <Link
                 to="/education-hub"
-                className="px-6 py-3.5 rounded-2xl bg-[#FCD116] hover:bg-[#f0c500] text-slate-950 font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
               >
                 <BookOpen className="w-4 h-4" />
                 {t.home.eduBannerBtn}
@@ -495,9 +482,9 @@ export const HomePage: React.FC = () => {
               </Link>
               <Link
                 to="/domain/education"
-                className="px-6 py-3 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
               >
-                <Bot className="w-4 h-4 text-[#FCD116]" />
+                <Bot className="w-4 h-4 text-[#007A5E]" />
                 {lang === 'fr' ? 'Lancer IA Répétiteur' : 'Launch AI Tutor'}
               </Link>
             </div>

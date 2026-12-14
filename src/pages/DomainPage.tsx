@@ -131,88 +131,94 @@ export const DomainPage: React.FC = () => {
   const desc = lang === 'fr' ? domain.description_fr : domain.description_en;
 
   return (
-    <div className="w-full flex-1 min-h-full bg-white/85 pb-6">
-      {/* Domain Hero */}
-      <section className={`bg-gradient-to-br ${domain.cover_gradient} text-white`}>
-        <div className="w-full px-3 sm:px-6 pt-5 pb-7 sm:pt-7 sm:pb-9">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+    <div className="w-full flex-1 min-h-full bg-[#F7F8FA] pb-6">
+      {/* Calm White Domain Interacting Board Header */}
+      <section className="w-full bg-white border-b border-slate-200/90">
+        <div className="w-full px-3 sm:px-6 pt-4 pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               {t.domain.backHome}
             </Link>
 
             {domain.is_custom && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FCD116] text-slate-950 text-xs font-extrabold">
-                <Sparkles className="w-3.5 h-3.5" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#005C46] text-xs font-semibold">
+                <Sparkles className="w-3.5 h-3.5 text-[#007A5E]" />
                 {t.domain.dynamicReadyBadge}
               </span>
             )}
           </div>
 
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="flex items-start gap-4 max-w-3xl">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shrink-0 shadow-lg">
-                <DomainIcon name={domain.icon} className="w-8 h-8 sm:w-10 sm:h-10 text-[#FCD116]" />
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5 max-w-3xl">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center shrink-0">
+                <DomainIcon name={domain.icon} className="w-6 h-6 sm:w-7 sm:h-7 text-[#007A5E]" />
               </div>
               <div>
-                <h1 className="font-display font-bold text-2xl sm:text-4xl leading-tight">
+                <h1 className="font-display font-bold text-xl sm:text-2xl leading-tight text-slate-900">
                   {title}
                 </h1>
-                <p className="text-sm sm:text-base text-white/90 mt-2 leading-relaxed">{desc}</p>
+                <p className="text-sm text-slate-600 mt-1 leading-relaxed">{desc}</p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               {domain.slug === 'education' && (
                 <Link
                   to="/education-hub"
-                  className="px-4 py-2.5 rounded-xl bg-[#FCD116] hover:bg-[#f0c500] text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-md"
+                  className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#005C46] font-semibold text-xs sm:text-sm flex items-center gap-1.5"
                 >
-                  <BookOpen className="w-4 h-4" />
+                  <BookOpen className="w-4 h-4 text-[#007A5E]" />
                   {t.domain.openEduHub}
                 </Link>
               )}
               <button
                 type="button"
                 onClick={() => setBecomeProviderDomain(domain.slug)}
-                className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
               >
-                <PlusCircle className="w-4 h-4 text-[#FCD116]" />
+                <PlusCircle className="w-4 h-4 text-[#007A5E]" />
                 {t.domain.becomeProvider}
               </button>
             </div>
           </div>
 
-          {/* Domain Navigation Tabs — All Visible Without Horizontal Scrolling */}
-          <div className="mt-6 flex flex-wrap gap-2">
+          {/* Clean Segmented Domain Tabs — All Visible Without Horizontal Scrolling */}
+          <div className="mt-4 flex flex-wrap gap-1.5">
             <button
               type="button"
               onClick={() => setActiveTab('ai')}
-              className={`shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
+              className={`shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer ${
                 activeTab === 'ai'
-                  ? 'bg-white text-[#0F1A17] shadow-md'
-                  : 'bg-white/12 text-white hover:bg-white/20'
+                  ? 'bg-[#007A5E] text-white'
+                  : 'bg-[#F4F5F7] text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
               }`}
             >
-              <Bot className="w-4 h-4 text-[#007A5E]" />
+              <Bot className="w-4 h-4" />
               {t.domain.tabAI}
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('marketplace')}
-              className={`shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
+              className={`shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer ${
                 activeTab === 'marketplace'
-                  ? 'bg-white text-[#0F1A17] shadow-md'
-                  : 'bg-white/12 text-white hover:bg-white/20'
+                  ? 'bg-[#007A5E] text-white'
+                  : 'bg-[#F4F5F7] text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
               }`}
             >
-              <Store className="w-4 h-4 text-[#007A5E]" />
+              <Store className="w-4 h-4" />
               {t.domain.tabMarketplace}
-              <span className="px-1.5 py-0.5 rounded-full text-[11px] bg-[#FCD116] text-slate-950 font-extrabold">
+              <span
+                className={`px-1.5 py-0.2 rounded-full text-[11px] font-bold ${
+                  activeTab === 'marketplace'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-white text-slate-700 border border-slate-200'
+                }`}
+              >
                 {providers.filter((p) => p.domain_slug === domain.slug).length}
               </span>
             </button>
@@ -220,13 +226,13 @@ export const DomainPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('resources')}
-              className={`shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
+              className={`shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer ${
                 activeTab === 'resources'
-                  ? 'bg-white text-[#0F1A17] shadow-md'
-                  : 'bg-white/12 text-white hover:bg-white/20'
+                  ? 'bg-[#007A5E] text-white'
+                  : 'bg-[#F4F5F7] text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
               }`}
             >
-              <BookOpen className="w-4 h-4 text-[#007A5E]" />
+              <BookOpen className="w-4 h-4" />
               {t.domain.tabResources}
             </button>
 
@@ -234,13 +240,13 @@ export const DomainPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('exams')}
-                className={`shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                className={`shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer ${
                   activeTab === 'exams'
-                    ? 'bg-white text-[#0F1A17] shadow-md'
-                    : 'bg-white/12 text-white hover:bg-white/20'
+                    ? 'bg-[#007A5E] text-white'
+                    : 'bg-[#F4F5F7] text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
                 }`}
               >
-                <Sparkles className="w-4 h-4 text-[#CE1126]" />
+                <Sparkles className="w-4 h-4" />
                 {t.domain.tabExams} ({exams.length})
               </button>
             )}

@@ -392,36 +392,36 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
   const hasUserMessages = messages.some((m) => m.role === 'user');
 
   return (
-    <div className="bg-white rounded-3xl border border-emerald-900/12 shadow-lg shadow-emerald-950/5 overflow-hidden flex flex-col">
-      {/* Super AI Persona Header */}
-      <div className={`bg-gradient-to-r ${domain.cover_gradient} text-white px-5 py-4`}>
+    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col">
+      {/* Calm White Super AI Interacting Board Header */}
+      <div className="bg-white text-slate-900 px-4 sm:px-5 py-3.5 border-b border-slate-200/90">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shadow-inner">
-              <Bot className="w-6 h-6 text-[#FCD116]" />
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center shrink-0">
+              <Bot className="w-5 h-5 text-[#007A5E]" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-display font-bold text-base sm:text-lg leading-tight">
+                <h3 className="font-display font-bold text-base leading-tight text-slate-900">
                   {aiName}
                 </h3>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FCD116] text-slate-950 shadow-sm">
-                  <Zap className="w-2.5 h-2.5" />
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-[#005C46] border border-emerald-200">
+                  <Zap className="w-2.5 h-2.5 text-[#007A5E]" />
                   {lang === 'fr' ? 'Super IA Illimitée' : 'Unlimited Super AI'}
                 </span>
                 {lastWeatherBadge && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/18 text-white border border-white/25">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
                     {lastWeatherBadge}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-white/85 mt-0.5">{aiSpecialty}</p>
+              <p className="text-xs text-slate-500 mt-0.5">{aiSpecialty}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-black/20 text-white/90">
-              <Cloud className="w-3.5 h-3.5 text-[#FCD116]" />
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium">
+              <Cloud className="w-3.5 h-3.5 text-[#007A5E]" />
               {user
                 ? lang === 'fr'
                   ? 'Historique sauvegardé'
@@ -434,25 +434,24 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
               type="button"
               onClick={handleReset}
               title={t.ai.clearChat}
-              className="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer"
+              className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Domain-Specific Context Selectors + Cameroon City */}
-        <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-          {/* City selector on every domain for Cameroon-contextualized answers & live weather */}
-          <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0">
-            <span className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-white/70 font-bold">
-              <MapPin className="w-2.5 h-2.5" />
+        {/* Clean Light Context Selectors */}
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          <label className="bg-[#F7F8FA] rounded-xl px-3 py-1.5 border border-slate-200/80 min-w-0">
+            <span className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
+              <MapPin className="w-2.5 h-2.5 text-[#007A5E]" />
               {lang === 'fr' ? 'Ville' : 'City'}
             </span>
             <select
               value={selectedCity}
               onChange={(e) => setSelectedCity(e.target.value)}
-              className="w-full bg-transparent text-xs font-bold text-white outline-none cursor-pointer"
+              className="w-full bg-transparent text-xs font-semibold text-slate-800 outline-none cursor-pointer"
             >
               {CAMEROON_CITIES.map((c) => (
                 <option key={c} value={c} className="text-slate-900">
@@ -464,14 +463,14 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
 
           {domain.slug === 'education' && !activeExam && (
             <>
-              <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0">
-                <span className="block text-[10px] uppercase tracking-wider text-white/70 font-bold">
+              <label className="bg-[#F7F8FA] rounded-xl px-3 py-1.5 border border-slate-200/80 min-w-0">
+                <span className="block text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
                   {t.ai.contextClass}
                 </span>
                 <select
                   value={studentClass}
                   onChange={(e) => setStudentClass(e.target.value)}
-                  className="w-full bg-transparent text-xs font-bold text-white outline-none cursor-pointer"
+                  className="w-full bg-transparent text-xs font-semibold text-slate-800 outline-none cursor-pointer"
                 >
                   {CLASSES.map((c) => (
                     <option key={c} value={c} className="text-slate-900">
@@ -480,14 +479,14 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
                   ))}
                 </select>
               </label>
-              <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0">
-                <span className="block text-[10px] uppercase tracking-wider text-white/70 font-bold">
+              <label className="bg-[#F7F8FA] rounded-xl px-3 py-1.5 border border-slate-200/80 min-w-0">
+                <span className="block text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
                   {t.ai.contextExam}
                 </span>
                 <select
                   value={targetExam}
                   onChange={(e) => setTargetExam(e.target.value)}
-                  className="w-full bg-transparent text-xs font-bold text-white outline-none cursor-pointer"
+                  className="w-full bg-transparent text-xs font-semibold text-slate-800 outline-none cursor-pointer"
                 >
                   {EXAMS.map((ex) => (
                     <option key={ex} value={ex} className="text-slate-900">
@@ -496,14 +495,14 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
                   ))}
                 </select>
               </label>
-              <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0">
-                <span className="block text-[10px] uppercase tracking-wider text-white/70 font-bold">
+              <label className="bg-[#F7F8FA] rounded-xl px-3 py-1.5 border border-slate-200/80 min-w-0">
+                <span className="block text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
                   {t.ai.contextSubject}
                 </span>
                 <select
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  className="w-full bg-transparent text-xs font-bold text-white outline-none cursor-pointer"
+                  className="w-full bg-transparent text-xs font-semibold text-slate-800 outline-none cursor-pointer"
                 >
                   {SUBJECTS.map((s) => (
                     <option key={s} value={s} className="text-slate-900">
@@ -516,14 +515,14 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
           )}
 
           {domain.slug === 'carriere-metiers' && (
-            <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0 sm:col-span-1 lg:col-span-2">
-              <span className="block text-[10px] uppercase tracking-wider text-white/70 font-bold">
+            <label className="bg-[#F7F8FA] rounded-xl px-3 py-1.5 border border-slate-200/80 min-w-0 sm:col-span-1 lg:col-span-2">
+              <span className="block text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
                 {t.ai.contextLevel}
               </span>
               <select
                 value={careerLevel}
                 onChange={(e) => setCareerLevel(e.target.value)}
-                className="w-full bg-transparent text-xs font-bold text-white outline-none cursor-pointer"
+                className="w-full bg-transparent text-xs font-semibold text-slate-800 outline-none cursor-pointer"
               >
                 {CAREER_LEVELS.map((l) => (
                   <option key={l} value={l} className="text-slate-900">
@@ -536,14 +535,14 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
 
           {domain.slug === 'agriculture' && (
             <>
-              <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0">
-                <span className="block text-[10px] uppercase tracking-wider text-white/70 font-bold">
+              <label className="bg-[#F7F8FA] rounded-xl px-3 py-1.5 border border-slate-200/80 min-w-0">
+                <span className="block text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
                   {t.ai.contextZone}
                 </span>
                 <select
                   value={agroZone}
                   onChange={(e) => setAgroZone(e.target.value)}
-                  className="w-full bg-transparent text-xs font-bold text-white outline-none cursor-pointer"
+                  className="w-full bg-transparent text-xs font-semibold text-slate-800 outline-none cursor-pointer"
                 >
                   {AGRO_ZONES.map((z) => (
                     <option key={z} value={z} className="text-slate-900">
@@ -552,14 +551,14 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
                   ))}
                 </select>
               </label>
-              <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0">
-                <span className="block text-[10px] uppercase tracking-wider text-white/70 font-bold">
+              <label className="bg-[#F7F8FA] rounded-xl px-3 py-1.5 border border-slate-200/80 min-w-0">
+                <span className="block text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
                   {t.ai.contextCrop}
                 </span>
                 <select
                   value={crop}
                   onChange={(e) => setCrop(e.target.value)}
-                  className="w-full bg-transparent text-xs font-bold text-white outline-none cursor-pointer"
+                  className="w-full bg-transparent text-xs font-semibold text-slate-800 outline-none cursor-pointer"
                 >
                   {CROPS.map((c) => (
                     <option key={c} value={c} className="text-slate-900">
@@ -572,14 +571,14 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
           )}
 
           {domain.slug === 'business-commerce' && (
-            <label className="bg-black/20 rounded-xl px-3 py-1.5 border border-white/15 min-w-0 sm:col-span-1 lg:col-span-2">
-              <span className="block text-[10px] uppercase tracking-wider text-white/70 font-bold">
+            <label className="bg-[#F7F8FA] rounded-xl px-3 py-1.5 border border-slate-200/80 min-w-0 sm:col-span-1 lg:col-span-2">
+              <span className="block text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
                 {t.ai.contextStage}
               </span>
               <select
                 value={businessStage}
                 onChange={(e) => setBusinessStage(e.target.value)}
-                className="w-full bg-transparent text-xs font-bold text-white outline-none cursor-pointer"
+                className="w-full bg-transparent text-xs font-semibold text-slate-800 outline-none cursor-pointer"
               >
                 {BIZ_STAGES.map((s) => (
                   <option key={s} value={s} className="text-slate-900">
@@ -612,11 +611,12 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
         </div>
       )}
 
-      {/* Messages Feed */}
+      {/* Messages Feed — Calm Centered Interacting Board */}
       <div
         ref={scrollRef}
-        className="flex-1 min-h-[360px] max-h-[560px] overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#FAFDFB]"
+        className="flex-1 min-h-[380px] max-h-[600px] overflow-y-auto px-3 sm:px-6 py-5 bg-[#F7F8FA]"
       >
+        <div className="max-w-4xl mx-auto w-full space-y-4">
         {messages.map((msg, idx) => {
           const isUser = msg.role === 'user';
           const isLastAssistant = !isUser && idx === messages.length - 1 && hasUserMessages;
@@ -629,21 +629,21 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
                 className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
                   isUser
                     ? 'bg-[#007A5E] text-white'
-                    : 'bg-emerald-100 text-[#007A5E] border border-emerald-200'
+                    : 'bg-white text-[#007A5E] border border-slate-200'
                 }`}
               >
                 {isUser ? <UserIcon className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
               </div>
               <div className="max-w-[90%] sm:max-w-[84%] space-y-1.5">
                 <div
-                  className={`rounded-2xl px-4 py-3 shadow-sm ${
+                  className={`rounded-2xl px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${
                     isUser
-                      ? 'bg-[#007A5E] text-white rounded-tr-sm'
-                      : 'bg-white border border-slate-200/90 text-slate-800 rounded-tl-sm'
+                      ? 'bg-[#E7F5EF] border border-emerald-200/70 text-slate-900 rounded-tr-sm'
+                      : 'bg-white border border-slate-200/80 text-slate-800 rounded-tl-sm'
                   }`}
                 >
                   {isUser ? (
-                    <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                    <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{msg.content}</p>
                   ) : (
                     <>
                       <FormattedText content={msg.content} />
@@ -733,6 +733,7 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* Live Personalized Concours/Opportunity Match Banner */}
@@ -784,40 +785,42 @@ export const DomainAIAssistant: React.FC<DomainAIAssistantProps> = ({
         </div>
       )}
 
-      {/* Multiline Smart Composer */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          sendMessage();
-        }}
-        className="p-3 sm:p-4 bg-white border-t border-slate-200 flex items-end gap-2"
-      >
-        <textarea
-          rows={1}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              sendMessage();
-            }
+      {/* Calm Unified Multiline Interacting Composer */}
+      <div className="p-3 sm:p-4 bg-white border-t border-slate-200/90">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            sendMessage();
           }}
-          placeholder={
-            lang === 'fr'
-              ? `Posez n'importe quelle question à ${aiName} (exercice, calcul, conseil, plan, code...)`
-              : `Ask ${aiName} anything in this domain (exercise, calculation, advice, plan, code...)`
-          }
-          className="flex-1 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#007A5E] focus:bg-white outline-none text-sm text-slate-900 resize-none max-h-32"
-        />
-        <button
-          type="submit"
-          disabled={!input.trim() || thinking}
-          className="px-4 sm:px-5 py-3 rounded-2xl bg-[#007A5E] hover:bg-[#005C46] disabled:opacity-40 text-white font-bold text-sm flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer shrink-0"
+          className="max-w-4xl mx-auto w-full bg-[#F7F8FA] focus-within:bg-white border border-slate-200 focus-within:border-[#007A5E]/60 focus-within:ring-2 focus-within:ring-[#007A5E]/10 rounded-2xl px-3 py-2 flex items-end gap-2 transition-all"
         >
-          <Send className="w-4 h-4" />
-          <span className="hidden sm:inline">{t.ai.send}</span>
-        </button>
-      </form>
+          <textarea
+            rows={1}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+              }
+            }}
+            placeholder={
+              lang === 'fr'
+                ? `Posez n'importe quelle question à ${aiName} (exercice, calcul, conseil, plan, code...)`
+                : `Ask ${aiName} anything in this domain (exercise, calculation, advice, plan, code...)`
+            }
+            className="flex-1 px-1.5 py-1.5 bg-transparent outline-none text-[15px] text-slate-900 placeholder:text-slate-400 resize-none max-h-32"
+          />
+          <button
+            type="submit"
+            disabled={!input.trim() || thinking}
+            className="px-3.5 sm:px-4 py-2 rounded-xl bg-[#007A5E] hover:bg-[#005C46] disabled:opacity-35 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+          >
+            <Send className="w-4 h-4" />
+            <span className="hidden sm:inline">{t.ai.send}</span>
+          </button>
+        </form>
+      </div>
     </div>
   );
 };

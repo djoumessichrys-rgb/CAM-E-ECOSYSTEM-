@@ -96,33 +96,30 @@ export const NewsOpportunitiesPage: React.FC = () => {
   ];
 
   return (
-    <div className="w-full flex-1 min-h-full bg-white/90 px-3 sm:px-6 py-4 sm:py-6 space-y-6">
-      {/* Hero Header */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#005C46] via-[#007A5E] to-[#0F2C23] text-white p-6 sm:p-10 shadow-xl">
-        <div className="absolute -right-12 -top-12 w-60 h-60 rounded-full bg-[#FCD116]/15 blur-2xl pointer-events-none" />
-        <div className="absolute -left-10 -bottom-10 w-52 h-52 rounded-full bg-[#CE1126]/20 blur-2xl pointer-events-none" />
-
-        <div className="relative z-10 max-w-3xl space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-extrabold text-[#FCD116]">
-            <ShieldCheck className="w-4 h-4" />
+    <div className="w-full flex-1 min-h-full bg-[#F7F8FA] px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+      {/* Calm White News & Concours Board Header */}
+      <section className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-2xs">
+        <div className="max-w-3xl space-y-2.5">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-semibold text-[#005C46]">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#007A5E]" />
             {lang === 'fr'
               ? 'Publications Officielles • 100% Vérifiées & Autorisées'
               : 'Official Publications • 100% Verified & Authorized'}
           </div>
-          <h1 className="font-display font-bold text-2xl sm:text-4xl leading-tight">
+          <h1 className="font-display font-bold text-xl sm:text-2xl leading-tight text-slate-900">
             {lang === 'fr'
               ? 'Actualités, Concours, Opportunités & Publicités du Cameroun'
               : 'Cameroon News, Concours, Opportunities & Publicity Hub'}
           </h1>
-          <p className="text-sm sm:text-base text-emerald-100 leading-relaxed">
+          <p className="text-sm text-slate-600 leading-relaxed">
             {lang === 'fr'
-              ? 'Restez informé en continu des concours nationaux (ENSP, ENAM, FMSB, ENS, ESSEC, Aviation…), bourses, financements PME, marchés agricoles et annonces officielles. Vos échanges avec la Super IA personnalisent automatiquement vos alertes !'
-              : 'Stay updated with national concours (ENSP, ENAM, FMSB, ENS, ESSEC, Aviation…), scholarships, SME grants, agri-market prices, and official announcements. Your Super AI chats automatically personalize your alerts!'}
+              ? 'Restez informé en continu des concours nationaux (ENSP, ENAM, FMSB, ENS, ESSEC, Aviation…), bourses, financements PME, marchés agricoles et annonces officielles.'
+              : 'Stay updated with national concours (ENSP, ENAM, FMSB, ENS, ESSEC, Aviation…), scholarships, SME grants, agri-market prices, and official announcements.'}
           </p>
 
           {aiMatchedCount > 0 && (
-            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#FCD116] text-slate-950 text-xs font-extrabold shadow-md">
-              <Sparkles className="w-4 h-4" />
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[#005C46] text-xs font-semibold">
+              <Sparkles className="w-3.5 h-3.5 text-[#007A5E]" />
               {lang === 'fr'
                 ? `${aiMatchedCount} publication(s) ciblée(s) automatiquement grâce à vos discussions Super IA !`
                 : `${aiMatchedCount} publication(s) matched automatically from your Super AI chats!`}

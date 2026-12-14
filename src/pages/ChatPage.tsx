@@ -1646,15 +1646,15 @@ export const ChatPage: React.FC = () => {
               hasActivePane ? 'hidden lg:flex' : 'flex'
             }`}
           >
-            <div className="bg-[#007A5E] text-white px-4 py-3.5 shrink-0">
+            <div className="bg-white text-slate-900 px-4 py-3 border-b border-slate-200 shrink-0">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <h1 className="font-display font-bold text-base flex items-center gap-2">
-                    <MessageCircle className="w-5 h-5 text-[#FCD116] shrink-0" />
+                  <h1 className="font-display font-bold text-[15px] text-slate-900 flex items-center gap-2">
+                    <MessageCircle className="w-4 h-4 text-[#007A5E] shrink-0" />
                     <span className="truncate">{t.chat.title}</span>
                   </h1>
-                  <p className="text-[11px] text-emerald-100 mt-0.5 flex items-center gap-1.5">
-                    <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <p className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5 font-medium">
+                    <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
                     {onlineMembersCount}{' '}
                     {lang === 'fr'
                       ? onlineMembersCount > 1
@@ -1665,27 +1665,27 @@ export const ChatPage: React.FC = () => {
                       : 'members online'}
                   </p>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-white/15 shrink-0">
+                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 shrink-0">
                   {chatTab === 'providers' ? conversationList.length : members.length}
                 </span>
               </div>
 
-              {/* Dual Mode Switcher: Members (Direct Chat) vs Providers */}
-              <div className="mt-2.5 grid grid-cols-2 gap-1.5 bg-black/20 p-1 rounded-xl">
+              {/* Clean Segmented Mode Switcher: Members vs Providers */}
+              <div className="mt-2.5 grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
                 <button
                   type="button"
                   onClick={() => setChatTab('members')}
-                  className={`py-1.5 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     chatTab === 'members'
-                      ? 'bg-[#FCD116] text-slate-950 shadow-xs'
-                      : 'text-emerald-100 hover:bg-white/10'
+                      ? 'bg-white text-slate-900 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Users className="w-3.5 h-3.5" />
+                  <Users className="w-3.5 h-3.5 text-[#007A5E]" />
                   <span>{lang === 'fr' ? 'Membres' : 'Users'}</span>
-                  <span className="text-[10px] opacity-80">({members.length})</span>
+                  <span className="text-[10px] text-slate-400">({members.length})</span>
                   {totalDirectUnread > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-[#CE1126] text-white text-[10px] font-extrabold">
+                    <span className="px-1.5 py-0.2 rounded-full bg-[#CE1126] text-white text-[10px] font-bold">
                       {totalDirectUnread}
                     </span>
                   )}
@@ -1693,19 +1693,19 @@ export const ChatPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setChatTab('providers')}
-                  className={`py-1.5 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     chatTab === 'providers'
-                      ? 'bg-white text-[#007A5E] shadow-xs'
-                      : 'text-emerald-100 hover:bg-white/10'
+                      ? 'bg-white text-slate-900 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Briefcase className="w-3.5 h-3.5" />
+                  <Briefcase className="w-3.5 h-3.5 text-[#007A5E]" />
                   <span>{lang === 'fr' ? 'Prestataires' : 'Providers'}</span>
                 </button>
               </div>
 
               <div className="mt-2 relative">
-                <Search className="w-4 h-4 text-emerald-200 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchConv}
@@ -1717,7 +1717,7 @@ export const ChatPage: React.FC = () => {
                       ? 'Rechercher un membre (nom, ville)...'
                       : 'Search a member (name, city)...'
                   }
-                  className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-white/15 placeholder:text-emerald-100/80 text-white text-xs outline-none focus:bg-white/20"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#F4F5F7] border border-transparent focus:bg-white focus:border-slate-300 placeholder:text-slate-400 text-slate-800 text-xs outline-none transition-colors"
                 />
               </div>
             </div>
@@ -1775,12 +1775,12 @@ export const ChatPage: React.FC = () => {
                 ) : (
                   groupedProviderSidebar.map((group) => (
                     <div key={`prov-day-${group.dayKey}`}>
-                      <div className="sticky top-0 z-10 px-3.5 py-1.5 bg-emerald-50/95 backdrop-blur-xs border-y border-emerald-100 flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wider text-[#005C46]">
+                      <div className="sticky top-0 z-10 px-3.5 py-1.5 bg-[#F7F8FA]/95 backdrop-blur-xs border-y border-slate-100 flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                         <span className="inline-flex items-center gap-1.5 truncate">
-                          <CalendarDays className="w-3 h-3 text-[#007A5E] shrink-0" />
+                          <CalendarDays className="w-3 h-3 text-slate-400 shrink-0" />
                           <span className="truncate">{group.label}</span>
                         </span>
-                        <span className="px-1.5 py-0.2 rounded-full bg-white text-[#007A5E] border border-emerald-200 shrink-0">
+                        <span className="px-1.5 py-0.2 rounded-full bg-white text-slate-500 border border-slate-200 shrink-0">
                           {group.items.length}
                         </span>
                       </div>
@@ -1862,16 +1862,16 @@ export const ChatPage: React.FC = () => {
               ) : (
                 groupedMemberSidebar.map((group) => (
                   <div key={`mem-day-${group.dayKey}`}>
-                    <div className="sticky top-0 z-10 px-3.5 py-1.5 bg-emerald-50/95 backdrop-blur-xs border-y border-emerald-100 flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wider text-[#005C46]">
+                    <div className="sticky top-0 z-10 px-3.5 py-1.5 bg-[#F7F8FA]/95 backdrop-blur-xs border-y border-slate-100 flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                       <span className="inline-flex items-center gap-1.5 truncate">
                         {group.dayKey === 'none' ? (
-                          <Users className="w-3 h-3 text-[#007A5E] shrink-0" />
+                          <Users className="w-3 h-3 text-slate-400 shrink-0" />
                         ) : (
-                          <CalendarDays className="w-3 h-3 text-[#007A5E] shrink-0" />
+                          <CalendarDays className="w-3 h-3 text-slate-400 shrink-0" />
                         )}
                         <span className="truncate">{group.label}</span>
                       </span>
-                      <span className="px-1.5 py-0.2 rounded-full bg-white text-[#007A5E] border border-emerald-200 shrink-0">
+                      <span className="px-1.5 py-0.2 rounded-full bg-white text-slate-500 border border-slate-200 shrink-0">
                         {group.items.length}
                       </span>
                     </div>
@@ -2011,13 +2011,13 @@ export const ChatPage: React.FC = () => {
           >
             {activeMember ? (
               <>
-                {/* Direct User-to-User Chat Header with Live Online/Offline Presence & Profile Viewer */}
-                <div className="bg-[#00664E] text-white px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 shadow-sm shrink-0">
+                {/* Clean Calm Interacting Board Header — Direct Member Chat */}
+                <div className="bg-white text-slate-900 px-3 sm:px-5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <button
                       type="button"
                       onClick={() => setActiveMember(null)}
-                      className="lg:hidden p-1.5 rounded-lg hover:bg-white/15 cursor-pointer shrink-0"
+                      className="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer shrink-0"
                       aria-label="Retour"
                     >
                       <ArrowLeft className="w-5 h-5" />
@@ -2040,28 +2040,26 @@ export const ChatPage: React.FC = () => {
                         size="md"
                         online={activeMemberOnline}
                         showOfflineDot
-                        className="ring-2 ring-[#FCD116] group-hover:scale-105 transition-transform"
+                        className="ring-1 ring-slate-200 group-hover:scale-105 transition-transform"
                       />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-sm truncate group-hover:underline">
+                          <span className="font-bold text-[15px] text-slate-900 truncate group-hover:text-[#007A5E] transition-colors">
                             {activeMember.full_name}
                           </span>
                           {activeMember.is_verified && (
-                            <BadgeCheck className="w-4 h-4 text-[#FCD116] shrink-0" />
+                            <BadgeCheck className="w-4 h-4 text-[#007A5E] shrink-0" />
                           )}
                         </div>
-                        <div className="text-[11px] flex items-center gap-1.5 truncate">
+                        <div className="text-xs flex items-center gap-1.5 truncate">
                           <span
-                            className={`inline-flex items-center gap-1 font-bold ${
-                              activeMemberOnline ? 'text-emerald-300' : 'text-emerald-100/80'
+                            className={`inline-flex items-center gap-1 font-medium ${
+                              activeMemberOnline ? 'text-emerald-700' : 'text-slate-500'
                             }`}
                           >
                             <span
                               className={`w-2 h-2 rounded-full ${
-                                activeMemberOnline
-                                  ? 'bg-emerald-400 animate-pulse'
-                                  : 'bg-slate-300/70'
+                                activeMemberOnline ? 'bg-emerald-500' : 'bg-slate-300'
                               }`}
                             />
                             {formatLastSeen(
@@ -2070,8 +2068,8 @@ export const ChatPage: React.FC = () => {
                               lang
                             )}
                           </span>
-                          <span className="hidden sm:inline text-emerald-200/60">•</span>
-                          <span className="hidden sm:inline-flex items-center gap-0.5 text-emerald-100/85">
+                          <span className="hidden sm:inline text-slate-300">•</span>
+                          <span className="hidden sm:inline-flex items-center gap-0.5 text-slate-500">
                             <MapPin className="w-3 h-3" />
                             {activeMember.city}
                           </span>
@@ -2086,10 +2084,10 @@ export const ChatPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setViewerGroupIndex(activeMemberStatusInfo.index)}
-                        className="px-2.5 py-1.5 rounded-xl bg-[#FCD116] hover:bg-[#f0c500] text-slate-950 text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer shadow-xs"
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#005C46] border border-emerald-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                         title={lang === 'fr' ? 'Voir le statut (24h)' : 'View 24h status'}
                       >
-                        <Radio className="w-3.5 h-3.5" />
+                        <Radio className="w-3.5 h-3.5 text-[#007A5E]" />
                         <span className="hidden sm:inline">
                           {lang === 'fr' ? 'Statut' : 'Status'}
                         </span>
@@ -2098,12 +2096,12 @@ export const ChatPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setInspectMember(activeMember)}
-                      className="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                       title={lang === 'fr' ? 'Voir la photo et le profil' : 'View photo & profile'}
                     >
-                      <Eye className="w-3.5 h-3.5 text-[#FCD116]" />
+                      <Eye className="w-3.5 h-3.5 text-slate-500" />
                       <span className="hidden sm:inline">
-                        {lang === 'fr' ? 'Voir profil' : 'View Photo'}
+                        {lang === 'fr' ? 'Profil' : 'Profile'}
                       </span>
                     </button>
                   </div>
@@ -2152,18 +2150,18 @@ export const ChatPage: React.FC = () => {
 
                     {/* Day-of-Delivery Classification Bar (Wrapped — Zero Horizontal Scroll) */}
                     {!directMessagesLoading && directMessageDayGroups.length > 0 && (
-                      <div className="px-3 py-1.5 bg-white/95 border-b border-slate-200 flex flex-wrap items-center gap-1.5 shrink-0">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mr-0.5">
+                      <div className="px-3 sm:px-5 py-1.5 bg-[#FAFBFB] border-b border-slate-100 flex flex-wrap items-center gap-1.5 shrink-0">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 mr-0.5">
                           <CalendarDays className="w-3.5 h-3.5 text-[#007A5E]" />
-                          {lang === 'fr' ? 'Par jour :' : 'By day:'}
+                          {lang === 'fr' ? 'Jour :' : 'Day:'}
                         </span>
                         <button
                           type="button"
                           onClick={() => setSelectedDirectDay('all')}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
                             selectedDirectDay === 'all'
-                              ? 'bg-[#007A5E] text-white shadow-xs'
-                              : 'bg-slate-100 text-slate-600 hover:bg-emerald-50'
+                              ? 'bg-[#007A5E] text-white'
+                              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
                           }`}
                         >
                           {lang === 'fr' ? 'Tous' : 'All'} ({directMessages.length})
@@ -2173,10 +2171,10 @@ export const ChatPage: React.FC = () => {
                             key={`d-chip-${grp.dayKey}`}
                             type="button"
                             onClick={() => setSelectedDirectDay(grp.dayKey)}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
                               selectedDirectDay === grp.dayKey
-                                ? 'bg-[#FCD116] text-slate-950 shadow-xs'
-                                : 'bg-slate-100 text-slate-600 hover:bg-amber-50'
+                                ? 'bg-[#007A5E] text-white'
+                                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
                             }`}
                           >
                             {grp.shortLabel} ({grp.items.length})
@@ -2185,17 +2183,18 @@ export const ChatPage: React.FC = () => {
                       </div>
                     )}
 
-                    {/* Direct Messages Feed — Classified by Day of Delivery */}
-                    <div className="flex-1 overflow-y-auto chat-wallpaper p-4 space-y-4">
+                    {/* Direct Messages Feed — Calm Centered Interacting Board */}
+                    <div className="flex-1 overflow-y-auto chat-wallpaper px-3 sm:px-6 py-4">
+                      <div className="max-w-4xl mx-auto w-full space-y-5">
                       {directMessagesLoading ? (
                         <div className="flex justify-center pt-10">
-                          <div className="bg-white/90 px-4 py-2 rounded-full text-xs font-semibold text-slate-600 shadow-xs">
+                          <div className="bg-white px-4 py-2 rounded-full border border-slate-200 text-xs font-medium text-slate-500">
                             {lang === 'fr' ? 'Chargement des messages...' : 'Loading messages...'}
                           </div>
                         </div>
                       ) : directMessages.length === 0 ? (
                         <div className="flex justify-center pt-8">
-                          <div className="bg-white/95 px-5 py-4 rounded-2xl border border-slate-200 text-xs text-slate-600 text-center max-w-xs shadow-xs space-y-2">
+                          <div className="bg-white px-6 py-5 rounded-2xl border border-slate-200/90 text-sm text-slate-600 text-center max-w-sm space-y-2.5">
                             <button
                               type="button"
                               onClick={() => setInspectMember(activeMember)}
@@ -2209,25 +2208,25 @@ export const ChatPage: React.FC = () => {
                                 showOfflineDot
                               />
                             </button>
-                            <div className="font-bold text-slate-900 text-sm">
+                            <div className="font-bold text-slate-900 text-base">
                               {activeMember.full_name}
                             </div>
-                            <p>
+                            <p className="text-xs text-slate-500 leading-relaxed">
                               {lang === 'fr'
-                                ? `Démarrez votre discussion directe avec ${activeMember.full_name}. Tous vos messages sont livrés en temps réel.`
-                                : `Start your direct conversation with ${activeMember.full_name}. Messages deliver in real time.`}
+                                ? `Démarrez votre discussion directe avec ${activeMember.full_name}. Tous vos messages sont classés par jour de livraison.`
+                                : `Start your direct conversation with ${activeMember.full_name}. Messages are organized by day of delivery.`}
                             </p>
                           </div>
                         </div>
                       ) : (
                         visibleDirectDayGroups.map((dayGroup) => (
-                          <div key={`direct-grp-${dayGroup.dayKey}`} className="space-y-3">
-                            {/* Sticky Day-of-Delivery Divider Pill */}
+                          <div key={`direct-grp-${dayGroup.dayKey}`} className="space-y-3.5">
+                            {/* Calm Sticky Day-of-Delivery Divider Pill */}
                             <div className="sticky top-1 z-10 flex justify-center pointer-events-none">
-                              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-emerald-200/80 shadow-xs text-[11px] font-extrabold text-[#005C46]">
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-sm border border-slate-200/90 shadow-2xs text-[11px] font-semibold text-slate-600">
                                 <CalendarDays className="w-3.5 h-3.5 text-[#007A5E]" />
                                 <span>{dayGroup.label}</span>
-                                <span className="text-[10px] font-bold text-slate-400">
+                                <span className="text-[10px] font-medium text-slate-400">
                                   • {dayGroup.items.length}{' '}
                                   {dayGroup.items.length > 1 ? 'messages' : 'message'}
                                 </span>
@@ -2245,7 +2244,7 @@ export const ChatPage: React.FC = () => {
                               return (
                                 <div
                                   key={msg.id}
-                                  className={`flex items-end gap-2 ${
+                                  className={`flex items-end gap-2.5 ${
                                     isMine ? 'justify-end' : 'justify-start'
                                   }`}
                                 >
@@ -2271,7 +2270,7 @@ export const ChatPage: React.FC = () => {
                                   {isSticker ? (
                                     <div className="flex flex-col items-end">
                                       {!isMine && (
-                                        <div className="self-start text-[10px] font-bold text-[#007A5E] mb-1 px-1">
+                                        <div className="self-start text-[11px] font-semibold text-slate-500 mb-1 px-1">
                                           {msg.sender_name}
                                         </div>
                                       )}
@@ -2281,14 +2280,14 @@ export const ChatPage: React.FC = () => {
                                         fallbackText={msg.content}
                                         lang={lang}
                                       />
-                                      <div className="mt-1 px-2 py-0.5 rounded-full bg-white/85 shadow-xs flex items-center gap-1 text-[10px] text-slate-600">
+                                      <div className="mt-1 px-2 py-0.5 rounded-full bg-white border border-slate-200/80 flex items-center gap-1 text-[10px] text-slate-500">
                                         <span>{formatTime(msg.created_at)}</span>
                                         {isMine &&
                                           (msg._sending ? (
                                             <Check className="w-3.5 h-3.5 text-slate-400" />
                                           ) : msg.read_at ? (
                                             <span title={lang === 'fr' ? 'Lu' : 'Read'}>
-                                              <CheckCheck className="w-3.5 h-3.5 text-sky-500" />
+                                              <CheckCheck className="w-3.5 h-3.5 text-[#007A5E]" />
                                             </span>
                                           ) : (
                                             <span title={lang === 'fr' ? 'Livré' : 'Delivered'}>
@@ -2299,24 +2298,24 @@ export const ChatPage: React.FC = () => {
                                     </div>
                                   ) : (
                                     <div
-                                      className={`max-w-[85%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 shadow-xs text-sm ${
+                                      className={`max-w-[88%] sm:max-w-[74%] rounded-2xl px-4 py-3 text-[15px] leading-relaxed shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${
                                         isMine
                                           ? msg._failed
-                                            ? 'bg-rose-100 text-rose-950 border border-rose-300 rounded-tr-xs'
-                                            : 'bg-[#D9FDD3] text-[#111B21] rounded-tr-xs'
-                                          : 'bg-white text-[#111B21] rounded-tl-xs'
+                                            ? 'bg-rose-50 text-rose-900 border border-rose-200 rounded-br-sm'
+                                            : 'bg-[#E7F5EF] text-slate-900 border border-emerald-200/70 rounded-br-sm'
+                                          : 'bg-white text-slate-800 border border-slate-200/80 rounded-bl-sm'
                                       }`}
                                     >
                                       {!isMine && (
-                                        <div className="text-[10px] font-bold text-[#007A5E] mb-0.5">
+                                        <div className="text-[11px] font-semibold text-[#007A5E] mb-1">
                                           {msg.sender_name}
                                         </div>
                                       )}
 
                                       {/* Quoted Status Reply Preview */}
                                       {msg.reply_preview && (
-                                        <div className="mb-1.5 px-2.5 py-1.5 rounded-lg bg-black/5 border-l-3 border-[#007A5E] text-[11px] text-slate-700">
-                                          <span className="block font-bold text-[#007A5E] text-[10px]">
+                                        <div className="mb-2 px-3 py-1.5 rounded-lg bg-slate-100/90 border-l-3 border-[#007A5E] text-xs text-slate-600">
+                                          <span className="block font-semibold text-[#007A5E] text-[10px]">
                                             {lang === 'fr' ? 'Réponse au statut' : 'Status reply'}
                                           </span>
                                           <span className="line-clamp-2">{msg.reply_preview}</span>
@@ -2332,17 +2331,17 @@ export const ChatPage: React.FC = () => {
                                           sending={Boolean(msg._sending)}
                                         />
                                       ) : (
-                                        <p className="leading-relaxed whitespace-pre-wrap break-words">
+                                        <p className="whitespace-pre-wrap break-words">
                                           {msg.content}
                                         </p>
                                       )}
 
-                                      <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] text-slate-500">
+                                      <div className="mt-1.5 flex items-center justify-end gap-1.5 text-[10px] text-slate-400">
                                         {msg._failed ? (
                                           <button
                                             type="button"
                                             onClick={() => handleSendDirect(msg.content, msg.id)}
-                                            className="inline-flex items-center gap-1 text-rose-700 font-bold hover:underline cursor-pointer"
+                                            className="inline-flex items-center gap-1 text-rose-600 font-semibold hover:underline cursor-pointer"
                                           >
                                             <RotateCcw className="w-3 h-3" />
                                             {lang === 'fr' ? 'Réessayer' : 'Retry'}
@@ -2355,7 +2354,7 @@ export const ChatPage: React.FC = () => {
                                                 <Check className="w-3.5 h-3.5 text-slate-400" />
                                               ) : msg.read_at ? (
                                                 <span title={lang === 'fr' ? 'Lu' : 'Read'}>
-                                                  <CheckCheck className="w-3.5 h-3.5 text-sky-500" />
+                                                  <CheckCheck className="w-3.5 h-3.5 text-[#007A5E]" />
                                                 </span>
                                               ) : (
                                                 <span title={lang === 'fr' ? 'Livré' : 'Delivered'}>
@@ -2374,6 +2373,7 @@ export const ChatPage: React.FC = () => {
                         ))
                       )}
                       <div ref={messagesEndRef} />
+                      </div>
                     </div>
 
                     {/* Emoji & Unlimited Sticker Picker Panel */}
@@ -2399,7 +2399,7 @@ export const ChatPage: React.FC = () => {
                       }
                     />
 
-                    {/* Voice Note Recorder OR Text + Emoji + Sticker + Mic Composer */}
+                    {/* Voice Note Recorder OR Calm Unified Floating Composer Bar */}
                     {recordingVoice ? (
                       <VoiceRecorderBar
                         lang={lang}
@@ -2407,91 +2407,93 @@ export const ChatPage: React.FC = () => {
                         onSendVoice={handleSendDirectVoice}
                       />
                     ) : (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          handleSendDirect();
-                        }}
-                        className="p-2.5 sm:p-3 bg-[#F0F2F5] flex items-center gap-1.5 sm:gap-2 border-t border-slate-200 shrink-0"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => togglePicker('emojis')}
-                          className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-                            pickerOpen && pickerTab === 'emojis'
-                              ? 'bg-[#007A5E] text-white shadow-xs'
-                              : 'bg-white hover:bg-emerald-50 text-slate-600 border border-slate-200'
-                          }`}
-                          title="Emojis"
-                          aria-label="Emojis"
-                        >
-                          <Smile className="w-4 h-4 sm:w-5 sm:h-5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => togglePicker('stickers')}
-                          className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-                            pickerOpen && pickerTab === 'stickers'
-                              ? 'bg-[#FCD116] text-slate-950 shadow-xs'
-                              : 'bg-white hover:bg-amber-50 text-slate-600 border border-slate-200'
-                          }`}
-                          title="Stickers"
-                          aria-label="Stickers"
-                        >
-                          <Sticker className="w-4 h-4 sm:w-5 sm:h-5" />
-                        </button>
-
-                        <input
-                          ref={directInputRef}
-                          type="text"
-                          value={directDraft}
-                          onChange={(e) => setDirectDraft(e.target.value)}
-                          placeholder={
-                            lang === 'fr'
-                              ? `Message à ${activeMember.full_name.split(' ')[0]}...`
-                              : `Message ${activeMember.full_name.split(' ')[0]}...`
-                          }
-                          className="flex-1 min-w-0 px-3.5 sm:px-4 py-2.5 rounded-full bg-white border border-slate-200 text-sm text-slate-900 outline-none focus:border-[#007A5E]"
-                        />
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPickerOpen(false);
-                            setRecordingVoice(true);
+                      <div className="px-3 sm:px-6 py-2.5 bg-white border-t border-slate-200/90 shrink-0">
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            handleSendDirect();
                           }}
-                          className="w-10 h-10 rounded-full bg-white hover:bg-emerald-50 text-[#007A5E] border border-emerald-200 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-                          title={lang === 'fr' ? 'Envoyer un message vocal' : 'Record voice message'}
-                          aria-label={lang === 'fr' ? 'Message vocal' : 'Voice message'}
+                          className="max-w-4xl mx-auto w-full bg-[#F7F8FA] focus-within:bg-white border border-slate-200 focus-within:border-[#007A5E]/60 focus-within:ring-2 focus-within:ring-[#007A5E]/10 rounded-2xl px-2 py-1.5 flex items-center gap-1 transition-all"
                         >
-                          <Mic className="w-4 h-4 sm:w-5 sm:h-5" />
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => togglePicker('emojis')}
+                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                              pickerOpen && pickerTab === 'emojis'
+                                ? 'bg-[#007A5E] text-white'
+                                : 'text-slate-500 hover:text-slate-800 hover:bg-slate-200/70'
+                            }`}
+                            title="Emojis"
+                            aria-label="Emojis"
+                          >
+                            <Smile className="w-5 h-5" />
+                          </button>
 
-                        <button
-                          type="submit"
-                          disabled={!directDraft.trim() || sendingDirect}
-                          className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#007A5E] hover:bg-[#005C46] disabled:opacity-40 text-white flex items-center justify-center shadow-md cursor-pointer shrink-0"
-                          aria-label={lang === 'fr' ? 'Envoyer' : 'Send'}
-                        >
-                          <Send className="w-4 h-4" />
-                        </button>
-                      </form>
+                          <button
+                            type="button"
+                            onClick={() => togglePicker('stickers')}
+                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                              pickerOpen && pickerTab === 'stickers'
+                                ? 'bg-[#007A5E] text-white'
+                                : 'text-slate-500 hover:text-slate-800 hover:bg-slate-200/70'
+                            }`}
+                            title="Stickers"
+                            aria-label="Stickers"
+                          >
+                            <Sticker className="w-5 h-5" />
+                          </button>
+
+                          <input
+                            ref={directInputRef}
+                            type="text"
+                            value={directDraft}
+                            onChange={(e) => setDirectDraft(e.target.value)}
+                            placeholder={
+                              lang === 'fr'
+                                ? `Écrire à ${activeMember.full_name.split(' ')[0]}...`
+                                : `Message ${activeMember.full_name.split(' ')[0]}...`
+                            }
+                            className="flex-1 min-w-0 px-2.5 py-2 bg-transparent text-[15px] text-slate-900 placeholder:text-slate-400 outline-none"
+                          />
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPickerOpen(false);
+                              setRecordingVoice(true);
+                            }}
+                            className="w-9 h-9 rounded-xl text-[#007A5E] hover:bg-emerald-50 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                            title={lang === 'fr' ? 'Envoyer un message vocal' : 'Record voice message'}
+                            aria-label={lang === 'fr' ? 'Message vocal' : 'Voice message'}
+                          >
+                            <Mic className="w-5 h-5" />
+                          </button>
+
+                          <button
+                            type="submit"
+                            disabled={!directDraft.trim() || sendingDirect}
+                            className="w-9 h-9 rounded-xl bg-[#007A5E] hover:bg-[#005C46] disabled:opacity-35 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                            aria-label={lang === 'fr' ? 'Envoyer' : 'Send'}
+                          >
+                            <Send className="w-4 h-4" />
+                          </button>
+                        </form>
+                      </div>
                     )}
                   </>
                 )}
               </>
             ) : !activeProvider ? (
-              <div className="flex-1 chat-wallpaper flex items-center justify-center p-8 text-center">
-                <div className="max-w-sm bg-white/95 backdrop-blur-md rounded-3xl p-7 shadow-lg border border-emerald-900/10 space-y-3">
-                  <div className="w-14 h-14 rounded-2xl bg-[#007A5E] text-[#FCD116] flex items-center justify-center mx-auto">
-                    <MessageCircle className="w-7 h-7" />
+              <div className="flex-1 chat-wallpaper flex items-center justify-center p-6 sm:p-8 text-center">
+                <div className="max-w-md w-full bg-white rounded-2xl p-7 shadow-2xs border border-slate-200/90 space-y-3.5">
+                  <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-[#007A5E] flex items-center justify-center mx-auto">
+                    <MessageCircle className="w-6 h-6" />
                   </div>
-                  <h2 className="font-display font-bold text-lg text-[#0F1A17]">{t.chat.title}</h2>
-                  <p className="text-xs text-slate-600 leading-relaxed">
+                  <h2 className="font-display font-bold text-lg text-slate-900">{t.chat.title}</h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
                     {lang === 'fr'
-                      ? 'Discutez en temps réel avec les membres, vérifiez qui est en ligne, consultez leurs photos de profil et partagez vos statuts 24h comme sur WhatsApp.'
-                      : 'Chat in real time with members, see who is online, view profile pictures, and share 24h statuses just like WhatsApp.'}
+                      ? 'Discutez en temps réel avec les membres, consultez les messages classés par jour de livraison, voyez qui est en ligne et partagez vos statuts 24h.'
+                      : 'Chat in real time with members, browse messages classified by day of delivery, see who is online, and share 24h statuses.'}
                   </p>
                   <div className="flex flex-wrap justify-center gap-2 pt-1">
                     <button
@@ -2503,16 +2505,16 @@ export const ChatPage: React.FC = () => {
                         }
                         setCreateStatusOpen(true);
                       }}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FCD116] text-slate-950 font-bold text-xs cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs transition-colors cursor-pointer"
                     >
-                      <Sparkles className="w-4 h-4" />
+                      <Sparkles className="w-4 h-4 text-[#007A5E]" />
                       {lang === 'fr' ? 'Publier un statut' : 'Post a Status'}
                     </button>
                     <Link
                       to="/"
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#007A5E] text-white font-bold text-xs"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-semibold text-xs transition-colors"
                     >
-                      <Users className="w-4 h-4 text-[#FCD116]" />
+                      <Users className="w-4 h-4" />
                       {t.chat.browseDomains}
                     </Link>
                   </div>
@@ -2520,8 +2522,8 @@ export const ChatPage: React.FC = () => {
               </div>
             ) : (
               <>
-                {/* Provider Chat Emerald Top Header */}
-                <div className="bg-[#00664E] text-white px-4 py-3 flex items-center justify-between gap-2 shadow-sm shrink-0">
+                {/* Clean Calm Interacting Board Header — Provider Chat */}
+                <div className="bg-white text-slate-900 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <button
                       type="button"
@@ -2529,7 +2531,7 @@ export const ChatPage: React.FC = () => {
                         setActiveProviderId(null);
                         navigate('/chat');
                       }}
-                      className="lg:hidden p-1.5 rounded-lg hover:bg-white/15 cursor-pointer"
+                      className="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer"
                     >
                       <ArrowLeft className="w-5 h-5" />
                     </button>
@@ -2541,13 +2543,15 @@ export const ChatPage: React.FC = () => {
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1">
-                        <span className="font-bold text-sm truncate">{activeProvider.name}</span>
+                        <span className="font-bold text-[15px] text-slate-900 truncate">
+                          {activeProvider.name}
+                        </span>
                         {activeProvider.is_verified && (
-                          <BadgeCheck className="w-4 h-4 text-[#FCD116] shrink-0" />
+                          <BadgeCheck className="w-4 h-4 text-[#007A5E] shrink-0" />
                         )}
                       </div>
-                      <div className="text-[11px] text-emerald-100 flex items-center gap-2 truncate">
-                        <span>
+                      <div className="text-xs text-slate-500 flex items-center gap-2 truncate">
+                        <span className={activeProvider.is_online ? 'text-emerald-700 font-medium' : ''}>
                           {typingProvider
                             ? t.chat.typing
                             : activeProvider.is_online
@@ -2562,7 +2566,7 @@ export const ChatPage: React.FC = () => {
                           {activeProvider.city}
                         </span>
                         <span className="hidden sm:inline">•</span>
-                        <span className="hidden sm:inline font-bold text-[#FCD116]">
+                        <span className="hidden sm:inline font-semibold text-[#007A5E]">
                           {formatFCFA(activeProvider.price_fcfa, lang)}
                         </span>
                       </div>
@@ -2573,9 +2577,9 @@ export const ChatPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setPaymentTarget(activeProvider)}
-                    className="shrink-0 px-3 sm:px-4 py-2 rounded-xl bg-[#FCD116] hover:bg-[#f0c500] text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-md transition-colors cursor-pointer"
+                    className="shrink-0 px-3 sm:px-4 py-1.5 rounded-lg bg-[#007A5E] hover:bg-[#005C46] text-white font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <CreditCard className="w-3.5 h-3.5" />
+                    <CreditCard className="w-3.5 h-3.5 text-[#FCD116]" />
                     <span className="hidden sm:inline">{t.chat.orderHeaderBtn}</span>
                     <span className="sm:hidden">MoMo / OM</span>
                   </button>
@@ -2583,18 +2587,18 @@ export const ChatPage: React.FC = () => {
 
                 {/* Day-of-Delivery Classification Bar for Provider Chat */}
                 {providerMessageDayGroups.length > 0 && (
-                  <div className="px-3 py-1.5 bg-white/95 border-b border-slate-200 flex flex-wrap items-center gap-1.5 shrink-0">
-                    <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mr-0.5">
+                  <div className="px-3 sm:px-5 py-1.5 bg-[#FAFBFB] border-b border-slate-100 flex flex-wrap items-center gap-1.5 shrink-0">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 mr-0.5">
                       <CalendarDays className="w-3.5 h-3.5 text-[#007A5E]" />
-                      {lang === 'fr' ? 'Par jour :' : 'By day:'}
+                      {lang === 'fr' ? 'Jour :' : 'Day:'}
                     </span>
                     <button
                       type="button"
                       onClick={() => setSelectedProviderDay('all')}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
                         selectedProviderDay === 'all'
-                          ? 'bg-[#007A5E] text-white shadow-xs'
-                          : 'bg-slate-100 text-slate-600 hover:bg-emerald-50'
+                          ? 'bg-[#007A5E] text-white'
+                          : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
                       }`}
                     >
                       {lang === 'fr' ? 'Tous' : 'All'} ({(activeConversation?.messages || []).length})
@@ -2604,10 +2608,10 @@ export const ChatPage: React.FC = () => {
                         key={`p-chip-${grp.dayKey}`}
                         type="button"
                         onClick={() => setSelectedProviderDay(grp.dayKey)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
                           selectedProviderDay === grp.dayKey
-                            ? 'bg-[#FCD116] text-slate-950 shadow-xs'
-                            : 'bg-slate-100 text-slate-600 hover:bg-amber-50'
+                            ? 'bg-[#007A5E] text-white'
+                            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
                         }`}
                       >
                         {grp.shortLabel} ({grp.items.length})
@@ -2616,15 +2620,16 @@ export const ChatPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Provider Messages Feed — Classified by Day of Delivery */}
-                <div className="flex-1 overflow-y-auto chat-wallpaper p-4 space-y-4">
+                {/* Provider Messages Feed — Calm Centered Interacting Board */}
+                <div className="flex-1 overflow-y-auto chat-wallpaper px-3 sm:px-6 py-4">
+                  <div className="max-w-4xl mx-auto w-full space-y-5">
                   {visibleProviderDayGroups.map((dayGroup) => (
-                    <div key={`prov-grp-${dayGroup.dayKey}`} className="space-y-3">
+                    <div key={`prov-grp-${dayGroup.dayKey}`} className="space-y-3.5">
                       <div className="sticky top-1 z-10 flex justify-center pointer-events-none">
-                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-emerald-200/80 shadow-xs text-[11px] font-extrabold text-[#005C46]">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-sm border border-slate-200/90 shadow-2xs text-[11px] font-semibold text-slate-600">
                           <CalendarDays className="w-3.5 h-3.5 text-[#007A5E]" />
                           <span>{dayGroup.label}</span>
-                          <span className="text-[10px] font-bold text-slate-400">
+                          <span className="text-[10px] font-medium text-slate-400">
                             • {dayGroup.items.length}{' '}
                             {dayGroup.items.length > 1 ? 'messages' : 'message'}
                           </span>
@@ -2636,7 +2641,7 @@ export const ChatPage: React.FC = () => {
                           const meta = msg.metadata || {};
                           return (
                             <div key={msg.id} className="flex justify-center">
-                              <div className="max-w-sm w-full bg-white rounded-2xl border-2 border-[#007A5E] p-4 shadow-md text-xs space-y-1.5">
+                              <div className="max-w-sm w-full bg-white rounded-2xl border border-emerald-300 p-4 shadow-2xs text-xs space-y-1.5">
                                 <div className="flex items-center gap-2 font-bold text-[#007A5E]">
                                   <ShieldCheck className="w-4 h-4" />
                                   <span>{t.chat.orderPaidCardTitle}</span>
@@ -2685,17 +2690,17 @@ export const ChatPage: React.FC = () => {
                                   fallbackText={msg.content}
                                   lang={lang}
                                 />
-                                <div className="mt-1 px-2 py-0.5 rounded-full bg-white/85 shadow-xs flex items-center gap-1 text-[10px] text-slate-600">
+                                <div className="mt-1 px-2 py-0.5 rounded-full bg-white border border-slate-200/80 flex items-center gap-1 text-[10px] text-slate-500">
                                   <span>{formatTime(msg.created_at)}</span>
-                                  {isMine && <CheckCheck className="w-3.5 h-3.5 text-sky-500" />}
+                                  {isMine && <CheckCheck className="w-3.5 h-3.5 text-[#007A5E]" />}
                                 </div>
                               </div>
                             ) : (
                               <div
-                                className={`max-w-[85%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 shadow-xs text-sm ${
+                                className={`max-w-[88%] sm:max-w-[74%] rounded-2xl px-4 py-3 text-[15px] leading-relaxed shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${
                                   isMine
-                                    ? 'bg-[#D9FDD3] text-[#111B21] rounded-tr-xs'
-                                    : 'bg-white text-[#111B21] rounded-tl-xs'
+                                    ? 'bg-[#E7F5EF] text-slate-900 border border-emerald-200/70 rounded-br-sm'
+                                    : 'bg-white text-slate-800 border border-slate-200/80 rounded-bl-sm'
                                 }`}
                               >
                                 {isVoice ? (
@@ -2706,13 +2711,11 @@ export const ChatPage: React.FC = () => {
                                     lang={lang}
                                   />
                                 ) : (
-                                  <p className="leading-relaxed whitespace-pre-wrap">
-                                    {msg.content}
-                                  </p>
+                                  <p className="whitespace-pre-wrap">{msg.content}</p>
                                 )}
-                                <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-slate-500">
+                                <div className="mt-1.5 flex items-center justify-end gap-1 text-[10px] text-slate-400">
                                   <span>{formatTime(msg.created_at)}</span>
-                                  {isMine && <CheckCheck className="w-3.5 h-3.5 text-sky-500" />}
+                                  {isMine && <CheckCheck className="w-3.5 h-3.5 text-[#007A5E]" />}
                                 </div>
                               </div>
                             )}
@@ -2724,7 +2727,7 @@ export const ChatPage: React.FC = () => {
 
                   {typingProvider && (
                     <div className="flex justify-start">
-                      <div className="bg-white rounded-2xl rounded-tl-xs px-4 py-2.5 shadow-xs text-xs text-slate-500 flex items-center gap-2">
+                      <div className="bg-white border border-slate-200/80 rounded-2xl rounded-bl-sm px-4 py-2.5 text-xs text-slate-500 flex items-center gap-2">
                         <span className="flex gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-[#007A5E] animate-bounce" />
                           <span className="w-1.5 h-1.5 rounded-full bg-[#007A5E] animate-bounce [animation-delay:0.15s]" />
@@ -2735,20 +2738,23 @@ export const ChatPage: React.FC = () => {
                     </div>
                   )}
                   <div ref={messagesEndRef} />
+                  </div>
                 </div>
 
                 {/* Quick Messages Strip — All Visible Without Horizontal Scrolling */}
-                <div className="px-3 py-2 bg-[#F0F2F5] border-t border-slate-200 flex flex-wrap gap-1.5 shrink-0">
-                  {[t.chat.quickMsg1, t.chat.quickMsg2, t.chat.quickMsg3].map((qm) => (
-                    <button
-                      key={qm}
-                      type="button"
-                      onClick={() => handleSend(qm)}
-                      className="px-3 py-1.5 rounded-full bg-white hover:bg-emerald-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
-                    >
-                      {qm}
-                    </button>
-                  ))}
+                <div className="px-3 sm:px-6 py-2 bg-[#FAFBFB] border-t border-slate-100 shrink-0">
+                  <div className="max-w-4xl mx-auto w-full flex flex-wrap gap-1.5">
+                    {[t.chat.quickMsg1, t.chat.quickMsg2, t.chat.quickMsg3].map((qm) => (
+                      <button
+                        key={qm}
+                        type="button"
+                        onClick={() => handleSend(qm)}
+                        className="px-3 py-1 rounded-full bg-white hover:bg-emerald-50 border border-slate-200 text-xs font-medium text-slate-600 hover:text-[#005C46] transition-colors cursor-pointer"
+                      >
+                        {qm}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Emoji & Unlimited Sticker Picker Panel */}
@@ -2778,7 +2784,7 @@ export const ChatPage: React.FC = () => {
                   }
                 />
 
-                {/* WhatsApp-Style Composer with Emoji, Stickers & Voice Notes */}
+                {/* Calm Unified Floating Composer with Emoji, Stickers & Voice Notes */}
                 {recordingVoice ? (
                   <VoiceRecorderBar
                     lang={lang}
@@ -2786,71 +2792,73 @@ export const ChatPage: React.FC = () => {
                     onSendVoice={handleSendProviderVoice}
                   />
                 ) : (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleSend();
-                    }}
-                    className="p-2.5 sm:p-3 bg-[#F0F2F5] flex items-center gap-1.5 sm:gap-2 shrink-0"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => togglePicker('emojis')}
-                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-                        pickerOpen && pickerTab === 'emojis'
-                          ? 'bg-[#007A5E] text-white shadow-xs'
-                          : 'bg-white hover:bg-emerald-50 text-slate-600 border border-slate-200'
-                      }`}
-                      title="Emojis"
-                      aria-label="Emojis"
-                    >
-                      <Smile className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => togglePicker('stickers')}
-                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-                        pickerOpen && pickerTab === 'stickers'
-                          ? 'bg-[#FCD116] text-slate-950 shadow-xs'
-                          : 'bg-white hover:bg-amber-50 text-slate-600 border border-slate-200'
-                      }`}
-                      title="Stickers"
-                      aria-label="Stickers"
-                    >
-                      <Sticker className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </button>
-
-                    <input
-                      ref={providerInputRef}
-                      type="text"
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      placeholder={t.chat.typeMessage}
-                      className="flex-1 min-w-0 px-3.5 sm:px-4 py-2.5 rounded-full bg-white border border-slate-200 text-sm text-slate-900 outline-none focus:border-[#007A5E]"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPickerOpen(false);
-                        setRecordingVoice(true);
+                  <div className="px-3 sm:px-6 py-2.5 bg-white border-t border-slate-200/90 shrink-0">
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handleSend();
                       }}
-                      className="w-10 h-10 rounded-full bg-white hover:bg-emerald-50 text-[#007A5E] border border-emerald-200 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-                      title={lang === 'fr' ? 'Envoyer un message vocal' : 'Record voice message'}
-                      aria-label={lang === 'fr' ? 'Message vocal' : 'Voice message'}
+                      className="max-w-4xl mx-auto w-full bg-[#F7F8FA] focus-within:bg-white border border-slate-200 focus-within:border-[#007A5E]/60 focus-within:ring-2 focus-within:ring-[#007A5E]/10 rounded-2xl px-2 py-1.5 flex items-center gap-1 transition-all"
                     >
-                      <Mic className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => togglePicker('emojis')}
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                          pickerOpen && pickerTab === 'emojis'
+                            ? 'bg-[#007A5E] text-white'
+                            : 'text-slate-500 hover:text-slate-800 hover:bg-slate-200/70'
+                        }`}
+                        title="Emojis"
+                        aria-label="Emojis"
+                      >
+                        <Smile className="w-5 h-5" />
+                      </button>
 
-                    <button
-                      type="submit"
-                      disabled={!draft.trim()}
-                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#007A5E] hover:bg-[#005C46] disabled:opacity-40 text-white flex items-center justify-center shadow-md cursor-pointer shrink-0"
-                    >
-                      <Send className="w-4 h-4" />
-                    </button>
-                  </form>
+                      <button
+                        type="button"
+                        onClick={() => togglePicker('stickers')}
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                          pickerOpen && pickerTab === 'stickers'
+                            ? 'bg-[#007A5E] text-white'
+                            : 'text-slate-500 hover:text-slate-800 hover:bg-slate-200/70'
+                        }`}
+                        title="Stickers"
+                        aria-label="Stickers"
+                      >
+                        <Sticker className="w-5 h-5" />
+                      </button>
+
+                      <input
+                        ref={providerInputRef}
+                        type="text"
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        placeholder={t.chat.typeMessage}
+                        className="flex-1 min-w-0 px-2.5 py-2 bg-transparent text-[15px] text-slate-900 placeholder:text-slate-400 outline-none"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPickerOpen(false);
+                          setRecordingVoice(true);
+                        }}
+                        className="w-9 h-9 rounded-xl text-[#007A5E] hover:bg-emerald-50 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                        title={lang === 'fr' ? 'Envoyer un message vocal' : 'Record voice message'}
+                        aria-label={lang === 'fr' ? 'Message vocal' : 'Voice message'}
+                      >
+                        <Mic className="w-5 h-5" />
+                      </button>
+
+                      <button
+                        type="submit"
+                        disabled={!draft.trim()}
+                        className="w-9 h-9 rounded-xl bg-[#007A5E] hover:bg-[#005C46] disabled:opacity-35 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                      >
+                        <Send className="w-4 h-4" />
+                      </button>
+                    </form>
+                  </div>
                 )}
               </>
             )}

@@ -224,27 +224,27 @@ export const ProfilePage: React.FC = () => {
   };
 
   return (
-    <div className="w-full flex-1 min-h-full bg-white/90 px-3 sm:px-6 py-4 sm:py-6 space-y-6">
-      {/* Owner Exclusive Console Shortcut Banner */}
+    <div className="w-full flex-1 min-h-full bg-[#F7F8FA] px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+      {/* Owner Exclusive Console Shortcut Banner — Clean Calm Accent */}
       {isOwner && (
-        <div className="rounded-3xl bg-gradient-to-r from-slate-950 via-[#0F2C23] to-[#7A0D18] text-white p-5 sm:p-6 shadow-xl border border-[#FCD116]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl bg-white border border-amber-300/90 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-[#FCD116] text-slate-950 flex items-center justify-center shrink-0 shadow-lg">
-              <Crown className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+              <Crown className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FCD116] text-slate-950 uppercase tracking-wider">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 uppercase tracking-wider">
                   {lang === 'fr' ? 'Propriétaire Exclusif' : 'Exclusive App Owner'}
                 </span>
-                <span className="text-xs text-emerald-300 font-mono">{user.email}</span>
+                <span className="text-xs text-slate-500 font-mono">{user.email}</span>
               </div>
-              <h2 className="font-display font-bold text-lg mt-1">
+              <h2 className="font-display font-bold text-base text-slate-900 mt-1">
                 {lang === 'fr'
                   ? 'Console Privilégiée Propriétaire CAM-E-ECOSYSTEM'
                   : 'CAM-E-ECOSYSTEM Owner Privileged Console'}
               </h2>
-              <p className="text-xs text-white/80 mt-0.5">
+              <p className="text-xs text-slate-600 mt-0.5">
                 {lang === 'fr'
                   ? 'Accès complet à tous les comptes utilisateurs, profils, discussions IA, chats entre membres, commandes FCFA et journaux d’activité.'
                   : 'Full privileged access to all user accounts, profiles, AI logs, member chats, FCFA orders, and platform activity streams.'}
@@ -253,16 +253,16 @@ export const ProfilePage: React.FC = () => {
           </div>
           <Link
             to="/owner-admin"
-            className="shrink-0 px-5 py-3 rounded-xl bg-[#FCD116] hover:bg-[#f0c500] text-slate-950 font-extrabold text-xs sm:text-sm inline-flex items-center gap-2 shadow-lg transition-colors"
+            className="shrink-0 px-4 py-2.5 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-2 transition-colors"
           >
-            <Shield className="w-4 h-4" />
+            <Shield className="w-4 h-4 text-[#FCD116]" />
             {lang === 'fr' ? 'Ouvrir Owner Console' : 'Open Owner Console'}
           </Link>
         </div>
       )}
 
-      {/* Top Profile Banner */}
-      <div className="bg-gradient-to-r from-[#005C46] via-[#007A5E] to-[#0B3A2D] text-white rounded-3xl p-6 sm:p-8 shadow-lg">
+      {/* Calm White Profile Board Header */}
+      <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-2xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="relative group shrink-0">
@@ -270,7 +270,7 @@ export const ProfilePage: React.FC = () => {
                 src={profile?.avatar_url}
                 name={fullName || user.email}
                 size="xl"
-                className="ring-4 ring-[#FCD116]/80 shadow-xl"
+                className="ring-2 ring-emerald-200"
               />
               <input
                 ref={fileInputRef}
@@ -284,33 +284,33 @@ export const ProfilePage: React.FC = () => {
                 disabled={avatarUploading}
                 onClick={() => fileInputRef.current?.click()}
                 title={lang === 'fr' ? 'Ajouter ou changer ma photo' : 'Upload or change profile picture'}
-                className="absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-[#FCD116] hover:bg-amber-300 text-slate-950 flex items-center justify-center shadow-lg border-2 border-[#005C46] transition cursor-pointer disabled:opacity-60"
+                className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-[#007A5E] hover:bg-[#005C46] text-white flex items-center justify-center shadow-sm border-2 border-white transition cursor-pointer disabled:opacity-60"
               >
                 {avatarUploading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <Camera className="w-4 h-4" />
+                  <Camera className="w-3.5 h-3.5" />
                 )}
               </button>
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="font-display font-bold text-2xl">
+                <h1 className="font-display font-bold text-xl sm:text-2xl text-slate-900">
                   {fullName || user.email?.split('@')[0]}
                 </h1>
                 {isOwner && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FCD116] text-slate-950 text-[11px] font-extrabold">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">
                     <Crown className="w-3 h-3" />
                     OWNER
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-emerald-100">
-                <span className="px-2.5 py-0.5 rounded-full bg-white/15 font-bold text-[#FCD116]">
+              <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-slate-500">
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 font-semibold text-[#005C46]">
                   {roleMeta.emoji} {lang === 'fr' ? roleMeta.label_fr : roleMeta.label_en}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5" />
+                  <MapPin className="w-3.5 h-3.5 text-[#007A5E]" />
                   {city}
                 </span>
                 <span>•</span>
@@ -321,9 +321,9 @@ export const ProfilePage: React.FC = () => {
                   type="button"
                   disabled={avatarUploading}
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition cursor-pointer disabled:opacity-50"
                 >
-                  <Camera className="w-3.5 h-3.5 text-[#FCD116]" />
+                  <Camera className="w-3.5 h-3.5 text-[#007A5E]" />
                   {profile?.avatar_url
                     ? lang === 'fr'
                       ? 'Changer ma photo'
@@ -337,7 +337,7 @@ export const ProfilePage: React.FC = () => {
                     type="button"
                     disabled={avatarUploading}
                     onClick={handleRemoveAvatar}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-600/70 text-rose-100 text-[11px] font-semibold transition cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="w-3 h-3" />
                     {lang === 'fr' ? 'Retirer' : 'Remove'}
@@ -345,10 +345,10 @@ export const ProfilePage: React.FC = () => {
                 )}
                 {avatarFeedback && (
                   <span
-                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                    className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
                       avatarFeedback.type === 'ok'
-                        ? 'bg-emerald-300/25 text-[#FCD116]'
-                        : 'bg-rose-500/30 text-rose-100'
+                        ? 'bg-emerald-50 text-[#005C46]'
+                        : 'bg-rose-50 text-rose-700'
                     }`}
                   >
                     {avatarFeedback.text}
@@ -364,20 +364,22 @@ export const ProfilePage: React.FC = () => {
               await signOut();
               navigate('/');
             }}
-            className="self-start sm:self-center px-4 py-2.5 rounded-xl bg-white/15 hover:bg-rose-600 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="self-start sm:self-center px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             {t.nav.logout}
           </button>
         </div>
 
-        {/* Tabs — All Visible Without Horizontal Scrolling */}
-        <div className="mt-5 flex flex-wrap gap-2">
+        {/* Clean Segmented Profile Tabs — All Visible Without Horizontal Scrolling */}
+        <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap gap-1.5">
           <button
             type="button"
             onClick={() => setTab('info')}
-            className={`shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer ${
-              tab === 'info' ? 'bg-white text-[#0F1A17]' : 'bg-white/15 text-white hover:bg-white/25'
+            className={`shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+              tab === 'info'
+                ? 'bg-[#007A5E] text-white'
+                : 'bg-[#F4F5F7] text-slate-600 hover:text-slate-900'
             }`}
           >
             <User className="w-4 h-4" />
@@ -386,8 +388,10 @@ export const ProfilePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setTab('data')}
-            className={`shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer ${
-              tab === 'data' ? 'bg-[#FCD116] text-slate-950' : 'bg-white/15 text-white hover:bg-white/25'
+            className={`shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+              tab === 'data'
+                ? 'bg-[#007A5E] text-white'
+                : 'bg-[#F4F5F7] text-slate-600 hover:text-slate-900'
             }`}
           >
             <Database className="w-4 h-4" />
@@ -397,8 +401,10 @@ export const ProfilePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setTab('orders')}
-            className={`shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer ${
-              tab === 'orders' ? 'bg-white text-[#0F1A17]' : 'bg-white/15 text-white hover:bg-white/25'
+            className={`shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+              tab === 'orders'
+                ? 'bg-[#007A5E] text-white'
+                : 'bg-[#F4F5F7] text-slate-600 hover:text-slate-900'
             }`}
           >
             <CreditCard className="w-4 h-4" />
@@ -407,8 +413,10 @@ export const ProfilePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setTab('services')}
-            className={`shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer ${
-              tab === 'services' ? 'bg-white text-[#0F1A17]' : 'bg-white/15 text-white hover:bg-white/25'
+            className={`shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+              tab === 'services'
+                ? 'bg-[#007A5E] text-white'
+                : 'bg-[#F4F5F7] text-slate-600 hover:text-slate-900'
             }`}
           >
             <Briefcase className="w-4 h-4" />

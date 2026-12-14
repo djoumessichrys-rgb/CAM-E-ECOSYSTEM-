@@ -50,7 +50,7 @@ const AppShell: React.FC = () => {
   const isFullViewportWorkspace = pathname.startsWith('/chat');
 
   return (
-    <div className="h-[100dvh] w-full max-w-[100vw] overflow-hidden flex flex-col bg-gradient-to-br from-[#ECF5F0] via-[#F7FAF8] to-[#EEF4F1] text-[#0F1A17]">
+    <div className="h-[100dvh] w-full max-w-[100vw] overflow-hidden flex flex-col bg-[#F7F8FA] text-[#18181B]">
       {/* Static Top Head Band Function */}
       <div className="shrink-0 z-40">
         <Navbar />

@@ -125,11 +125,11 @@ export const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="w-full flex-1 min-h-full bg-white flex flex-col">
-      <div className="flex-1 w-full bg-white overflow-hidden flex flex-col">
-        <div className="h-1.5 cam-tricolore-bar shrink-0" />
+    <div className="w-full flex-1 min-h-full bg-[#F7F8FA] flex flex-col justify-center px-3 sm:px-6 py-6">
+      <div className="w-full max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col">
+        <div className="h-[2.5px] cam-tricolore-bar shrink-0" />
 
-        <div className="flex-1 w-full max-w-3xl mx-auto p-5 sm:p-8 flex flex-col justify-center">
+        <div className="flex-1 w-full p-5 sm:p-8 flex flex-col justify-center">
           {/* Header */}
           <div className="text-center max-w-lg mx-auto mb-7">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-[#007A5E] text-xs font-bold border border-emerald-200 mb-3">

@@ -66,18 +66,19 @@ export const NotificationsPage: React.FC = () => {
   ];
 
   return (
-    <div className="w-full flex-1 min-h-full bg-white/90 px-3 sm:px-6 py-4 sm:py-6 space-y-5">
-      {/* Header */}
-      <div className="rounded-3xl bg-gradient-to-r from-[#005C46] via-[#007A5E] to-[#0B3A2D] text-white p-6 sm:p-8 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="w-full flex-1 min-h-full bg-[#F7F8FA] px-3 sm:px-6 py-4 sm:py-6">
+      <div className="max-w-5xl mx-auto w-full space-y-5">
+      {/* Calm White Notifications Board Header */}
+      <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#FCD116]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#007A5E]">
             <Bell className="w-4 h-4" />
-            {lang === 'fr' ? 'CENTRE DE NOTIFICATIONS EN TEMPS RÉEL' : 'REAL-TIME NOTIFICATIONS CENTER'}
+            {lang === 'fr' ? 'Centre de notifications en temps réel' : 'Real-Time Notifications Center'}
           </div>
-          <h1 className="font-display font-bold text-2xl sm:text-3xl">
+          <h1 className="font-display font-bold text-xl sm:text-2xl text-slate-900">
             {lang === 'fr' ? 'Vos Notifications & Alertes' : 'Your Notifications & Alerts'}
           </h1>
-          <p className="text-xs sm:text-sm text-emerald-100">
+          <p className="text-sm text-slate-600">
             {lang === 'fr'
               ? 'Concours camerounais, opportunités ciblées par votre Super IA, messages directs et annonces officielles.'
               : 'Cameroon concours, Super AI personalized opportunities, direct chat messages, and official announcements.'}
@@ -88,7 +89,7 @@ export const NotificationsPage: React.FC = () => {
           <button
             type="button"
             onClick={handleRefresh}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             {lang === 'fr' ? 'Actualiser' : 'Refresh'}
@@ -97,7 +98,7 @@ export const NotificationsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => markAllNotifsRead()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FCD116] hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white text-xs font-semibold cursor-pointer"
             >
               <CheckCheck className="w-4 h-4" />
               {lang === 'fr' ? 'Tout marquer lu' : 'Mark all read'}
@@ -215,6 +216,7 @@ export const NotificationsPage: React.FC = () => {
             </div>
           ))
         )}
+      </div>
       </div>
     </div>
   );

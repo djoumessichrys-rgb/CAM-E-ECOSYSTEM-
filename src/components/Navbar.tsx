@@ -42,22 +42,19 @@ export const Navbar: React.FC = () => {
   const roleMeta = profile ? getRoleMeta(profile.role) : null;
 
   return (
-    <header className="w-full bg-white/95 backdrop-blur-md border-b border-emerald-900/12 shadow-[0_2px_14px_rgba(0,92,70,0.06)]">
-      {/* Signature Cameroon tricolore strip */}
-      <div className="h-1 w-full cam-tricolore-bar" />
+    <header className="w-full bg-white border-b border-slate-200/90">
+      {/* Subtle 2px Cameroon tricolore signature line */}
+      <div className="h-[2.5px] w-full cam-tricolore-bar" />
 
-      {/* Row 1: Static Brand + Right Utility Controls */}
-      <div className="w-full px-3 sm:px-6 h-13 sm:h-14 flex items-center justify-between gap-2">
+      {/* Row 1: Calm Brand + Right Utility Controls */}
+      <div className="w-full px-3 sm:px-6 h-12 sm:h-13 flex items-center justify-between gap-2">
         {/* Brand Logo */}
         <Link to="/" className="flex items-center gap-2 group min-w-0 shrink">
-          <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-[#007A5E] via-[#00684F] to-[#004A38] flex items-center justify-center shadow-sm shadow-emerald-900/20 shrink-0">
-            <span className="text-[#FCD116] font-display font-bold text-base leading-none">C</span>
-            <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-[#CE1126] border-2 border-white flex items-center justify-center">
-              <span className="w-1 h-1 rounded-full bg-[#FCD116]" />
-            </span>
+          <div className="w-8 h-8 rounded-xl bg-[#007A5E] flex items-center justify-center shrink-0">
+            <span className="text-[#FCD116] font-display font-bold text-sm leading-none">C</span>
           </div>
           <div className="leading-tight min-w-0">
-            <div className="font-display font-bold text-sm sm:text-base tracking-tight text-[#0F1A17] truncate">
+            <div className="font-display font-bold text-sm sm:text-[15px] tracking-tight text-slate-900 truncate">
               <span>CAM-E</span>
               <span className="text-[#007A5E]">-ECOSYSTEM</span>
             </div>
@@ -71,31 +68,31 @@ export const Navbar: React.FC = () => {
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <NotificationBell />
 
-          {/* Bilingual FR | EN Toggle */}
+          {/* Clean Bilingual FR | EN Pill */}
           <div
-            className="flex items-center bg-slate-100 p-0.5 rounded-full border border-slate-200"
+            className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/80"
             role="group"
             aria-label="Language switcher"
           >
             <button
               type="button"
               onClick={() => setLang('fr')}
-              className={`px-2 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
+              className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer flex items-center gap-1 ${
                 lang === 'fr'
-                  ? 'bg-[#007A5E] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              <Globe className="w-3 h-3 hidden sm:inline" />
+              <Globe className="w-3 h-3 hidden sm:inline text-[#007A5E]" />
               FR
             </button>
             <button
               type="button"
               onClick={() => setLang('en')}
-              className={`px-2 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+              className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
                 lang === 'en'
-                  ? 'bg-[#007A5E] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               EN
@@ -106,7 +103,7 @@ export const Navbar: React.FC = () => {
             <div className="flex items-center gap-1">
               <Link
                 to="/profile"
-                className="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 transition-colors"
+                className="flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200/90 transition-colors"
               >
                 <UserAvatar
                   src={profile?.avatar_url}
@@ -114,17 +111,17 @@ export const Navbar: React.FC = () => {
                   size="xs"
                 />
                 <div className="hidden sm:block text-left leading-none">
-                  <div className="text-[11px] font-bold text-[#0F1A17] max-w-[105px] truncate">
+                  <div className="text-[11px] font-semibold text-slate-900 max-w-[105px] truncate">
                     {profile?.full_name || user.email?.split('@')[0]}
                   </div>
-                  <div className="text-[9px] text-[#007A5E] font-medium">
+                  <div className="text-[9px] text-slate-500 font-medium">
                     {roleMeta
                       ? `${roleMeta.emoji} ${lang === 'fr' ? roleMeta.label_fr : roleMeta.label_en}`
                       : ''}
                   </div>
                 </div>
                 {orders.length > 0 && (
-                  <span className="hidden md:inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-[#FCD116] text-slate-900">
+                  <span className="hidden md:inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-[#005C46]">
                     {orders.length}
                   </span>
                 )}
@@ -136,7 +133,7 @@ export const Navbar: React.FC = () => {
                   navigate('/');
                 }}
                 title={t.nav.logout}
-                className="p-1.5 rounded-full text-slate-500 hover:text-[#CE1126] hover:bg-rose-50 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -145,13 +142,13 @@ export const Navbar: React.FC = () => {
             <div className="flex items-center gap-1.5">
               <Link
                 to="/auth"
-                className="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+                className="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
               >
                 {t.nav.login}
               </Link>
               <Link
                 to="/auth?mode=signup"
-                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#007A5E] hover:bg-[#005C46] text-white shadow-xs transition-all"
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#007A5E] hover:bg-[#005C46] text-white transition-colors"
               >
                 {t.nav.signup}
               </Link>
@@ -160,19 +157,19 @@ export const Navbar: React.FC = () => {
         </div>
       </div>
 
-      {/* Row 2: Static All-Features Navigation Bar — 100% Visible Without Horizontal Scrolling */}
+      {/* Row 2: Calm, Compact All-Features Bar — 100% Visible Without Horizontal Scrolling */}
       <nav
         aria-label="Main features navigation"
-        className="w-full bg-emerald-50/55 border-t border-emerald-900/8"
+        className="w-full bg-[#FAFBFB] border-t border-slate-100"
       >
-        <div className="w-full px-2.5 sm:px-6 py-1.5 flex flex-wrap items-center justify-start sm:justify-between gap-1.5">
-          <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
+        <div className="w-full px-2.5 sm:px-6 py-1.5 flex flex-wrap items-center justify-start sm:justify-between gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <Link
               to="/"
-              className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
                 isActive('/')
-                  ? 'bg-[#007A5E] text-white shadow-xs'
-                  : 'bg-white/90 text-slate-700 hover:bg-white border border-slate-200/80'
+                  ? 'bg-[#007A5E] text-white'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
               }`}
             >
               <Home className="w-3.5 h-3.5 shrink-0" />
@@ -181,10 +178,10 @@ export const Navbar: React.FC = () => {
 
             <Link
               to="/actualites"
-              className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
                 isActive('/actualites')
-                  ? 'bg-[#007A5E] text-white shadow-xs'
-                  : 'bg-white/90 text-slate-700 hover:bg-white border border-slate-200/80'
+                  ? 'bg-[#007A5E] text-white'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
               }`}
             >
               <Newspaper className="w-3.5 h-3.5 shrink-0" />
@@ -193,16 +190,22 @@ export const Navbar: React.FC = () => {
 
             <Link
               to="/notifications"
-              className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
                 isActive('/notifications')
-                  ? 'bg-[#007A5E] text-white shadow-xs'
-                  : 'bg-white/90 text-slate-700 hover:bg-white border border-slate-200/80'
+                  ? 'bg-[#007A5E] text-white'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
               }`}
             >
               <Bell className="w-3.5 h-3.5 shrink-0" />
-              <span>{lang === 'fr' ? 'Notifications' : 'Notifications'}</span>
+              <span>Notifications</span>
               {unreadNotificationsCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-[#CE1126] text-white text-[10px] font-extrabold leading-4">
+                <span
+                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold leading-4 ${
+                    isActive('/notifications')
+                      ? 'bg-white text-[#007A5E]'
+                      : 'bg-rose-600 text-white'
+                  }`}
+                >
                   {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                 </span>
               )}
@@ -210,10 +213,10 @@ export const Navbar: React.FC = () => {
 
             <Link
               to="/education-hub"
-              className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
                 isActive('/education-hub')
-                  ? 'bg-[#007A5E] text-white shadow-xs'
-                  : 'bg-white/90 text-slate-700 hover:bg-white border border-slate-200/80'
+                  ? 'bg-[#007A5E] text-white'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
               }`}
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />
@@ -222,10 +225,10 @@ export const Navbar: React.FC = () => {
 
             <Link
               to="/chat"
-              className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
                 isActive('/chat')
-                  ? 'bg-[#007A5E] text-white shadow-xs'
-                  : 'bg-white/90 text-slate-700 hover:bg-white border border-slate-200/80'
+                  ? 'bg-[#007A5E] text-white'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
               }`}
             >
               <MessageCircle className="w-3.5 h-3.5 shrink-0" />
@@ -235,10 +238,10 @@ export const Navbar: React.FC = () => {
             {user && (
               <Link
                 to="/profile"
-                className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
                   isActive('/profile')
-                    ? 'bg-[#007A5E] text-white shadow-xs'
-                    : 'bg-white/90 text-slate-700 hover:bg-white border border-slate-200/80'
+                    ? 'bg-[#007A5E] text-white'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
                 }`}
               >
                 <User className="w-3.5 h-3.5 shrink-0" />
@@ -247,23 +250,23 @@ export const Navbar: React.FC = () => {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1">
             <button
               type="button"
               onClick={() => setDynamicModalOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300/90 transition-colors inline-flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-[#005C46] border border-emerald-200/80 transition-colors inline-flex items-center gap-1 cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <Sparkles className="w-3.5 h-3.5 text-[#007A5E] shrink-0" />
               <span>{t.nav.createDomain}</span>
             </button>
 
             {isOwner && (
               <Link
                 to="/owner-admin"
-                className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition-colors inline-flex items-center gap-1 shadow-xs ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1 ${
                   isActive('/owner-admin')
-                    ? 'bg-slate-950 text-[#FCD116]'
-                    : 'bg-slate-900 hover:bg-slate-800 text-[#FCD116]'
+                    ? 'bg-slate-900 text-[#FCD116]'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
                 }`}
               >
                 <Crown className="w-3.5 h-3.5 shrink-0" />
@@ -288,13 +291,13 @@ export const MobileBottomBar: React.FC = () => {
   return (
     <nav
       aria-label="Mobile quick navigation"
-      className="lg:hidden shrink-0 w-full z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
+      className="lg:hidden shrink-0 w-full z-40 bg-white border-t border-slate-200/90 px-2 pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid grid-cols-5 h-15 items-center">
+      <div className="grid grid-cols-5 h-14 items-center">
         <Link
           to="/"
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
-            isActive('/') ? 'text-[#007A5E]' : 'text-slate-500'
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+            isActive('/') ? 'text-[#007A5E]' : 'text-slate-500 hover:text-slate-800'
           }`}
         >
           <Home className="w-5 h-5" />
@@ -302,8 +305,8 @@ export const MobileBottomBar: React.FC = () => {
         </Link>
         <Link
           to="/actualites"
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
-            isActive('/actualites') ? 'text-[#007A5E]' : 'text-slate-500'
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+            isActive('/actualites') ? 'text-[#007A5E]' : 'text-slate-500 hover:text-slate-800'
           }`}
         >
           <Newspaper className="w-5 h-5" />
@@ -312,19 +315,15 @@ export const MobileBottomBar: React.FC = () => {
         <button
           type="button"
           onClick={() => setDynamicModalOpen(true)}
-          className="flex flex-col items-center justify-center -mt-4 cursor-pointer"
+          className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-[#007A5E] cursor-pointer"
         >
-          <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#007A5E] via-[#CE1126] to-[#E5A900] text-white flex items-center justify-center shadow-lg shadow-emerald-900/25 ring-4 ring-white">
-            <PlusCircle className="w-6 h-6" />
-          </span>
-          <span className="text-[10px] font-bold text-[#007A5E] mt-0.5">
-            {lang === 'fr' ? 'Autre' : 'Other'}
-          </span>
+          <PlusCircle className="w-5 h-5" />
+          <span>{lang === 'fr' ? 'Autre' : 'Other'}</span>
         </button>
         <Link
           to="/chat"
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
-            isActive('/chat') ? 'text-[#007A5E]' : 'text-slate-500'
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+            isActive('/chat') ? 'text-[#007A5E]' : 'text-slate-500 hover:text-slate-800'
           }`}
         >
           <MessageCircle className="w-5 h-5" />
@@ -332,8 +331,10 @@ export const MobileBottomBar: React.FC = () => {
         </Link>
         <Link
           to={user ? '/profile' : '/auth'}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
-            isActive('/profile') || isActive('/auth') ? 'text-[#007A5E]' : 'text-slate-500'
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+            isActive('/profile') || isActive('/auth')
+              ? 'text-[#007A5E]'
+              : 'text-slate-500 hover:text-slate-800'
           }`}
         >
           {user && profile?.avatar_url ? (
