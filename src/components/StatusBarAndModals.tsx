@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  createUserPost,
   createUserStatus,
   deleteUserStatus,
   fetchStatusViewers,
@@ -55,6 +56,7 @@ interface StatusStripProps {
   onOpenViewer: (groupIndex: number) => void;
   onRequireAuth: () => void;
   onExit?: () => void;
+  onOpenFeed?: () => void;
 }
 
 export const StatusStrip: React.FC<StatusStripProps> = ({
@@ -69,6 +71,7 @@ export const StatusStrip: React.FC<StatusStripProps> = ({
   onOpenViewer,
   onRequireAuth,
   onExit,
+  onOpenFeed,
 }) => {
   const myGroupIndex = currentUserId
     ? groups.findIndex((g) => g.userId === currentUserId)
@@ -220,21 +223,33 @@ export const StatusStrip: React.FC<StatusStripProps> = ({
           )}
         </div>
 
-        {/* Always-Visible Quick Post Status Button */}
-        <button
-          type="button"
-          onClick={() => {
-            if (!currentUserId) {
-              onRequireAuth();
-              return;
-            }
-            onOpenCreate();
-          }}
-          className="px-3 py-1.5 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-bold text-[11px] inline-flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
-        >
-          <Camera className="w-3.5 h-3.5 text-[#FCD116]" />
-          <span>{lang === 'fr' ? 'Publier un statut' : 'Post Status'}</span>
-        </button>
+        {/* Always-Visible Quick Community Posts & Post Status Buttons */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onOpenFeed && (
+            <button
+              type="button"
+              onClick={onOpenFeed}
+              className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+              <span>{lang === 'fr' ? 'Fil Posts' : 'Posts Feed'}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              if (!currentUserId) {
+                onRequireAuth();
+                return;
+              }
+              onOpenCreate();
+            }}
+            className="px-3 py-1.5 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-bold text-[11px] inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
+          >
+            <Camera className="w-3.5 h-3.5 text-[#FCD116]" />
+            <span>{lang === 'fr' ? 'Publier un statut' : 'Post Status'}</span>
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -260,6 +275,8 @@ interface CreateStatusModalProps {
   userId: string;
   userName: string;
   userAvatarUrl?: string | null;
+  userRole?: string | null;
+  userCity?: string | null;
   onClose: () => void;
   onPublished: (status: UserStatusItem) => void;
 }
@@ -270,12 +287,15 @@ export const CreateStatusModal: React.FC<CreateStatusModalProps> = ({
   userId,
   userName,
   userAvatarUrl,
+  userRole,
+  userCity,
   onClose,
   onPublished,
 }) => {
   const [mode, setMode] = useState<'text' | 'image' | 'video'>('text');
   const [caption, setCaption] = useState('');
   const [bgStyle, setBgStyle] = useState('emerald');
+  const [alsoShareAsPost, setAlsoShareAsPost] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [videoDurationSec, setVideoDurationSec] = useState<number | null>(null);
@@ -575,7 +595,25 @@ export const CreateStatusModal: React.FC<CreateStatusModalProps> = ({
         return;
       }
 
+      if (alsoShareAsPost) {
+        await createUserPost({
+          userId,
+          userName,
+          userAvatarUrl,
+          userRole: userRole || 'client',
+          userCity: userCity || 'Yaoundé',
+          category: 'general',
+          content: caption.trim(),
+          mediaType: mode,
+          imageUrl,
+          videoUrl,
+          mediaDurationSeconds: mode === 'video' ? videoDurationSec : null,
+          bgStyle: mode === 'text' ? bgStyle : 'plain',
+        });
+      }
+
       setCaption('');
+      setAlsoShareAsPost(false);
       clearMediaSelection();
       onPublished(res.data);
       onClose();
@@ -886,6 +924,21 @@ export const CreateStatusModal: React.FC<CreateStatusModalProps> = ({
               </div>
             </>
           )}
+
+          {/* Optional Cross-Post as Permanent Community Post */}
+          <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={alsoShareAsPost}
+              onChange={(e) => setAlsoShareAsPost(e.target.checked)}
+              className="w-4 h-4 accent-[#007A5E] rounded cursor-pointer"
+            />
+            <span className="text-[11px] font-semibold text-emerald-950 leading-snug">
+              {lang === 'fr'
+                ? 'Publier aussi en Post permanent dans le Fil Communauté (visible après 24h)'
+                : 'Also share as a permanent Community Post (stays visible after 24h)'}
+            </span>
+          </label>
 
           {error && (
             <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">

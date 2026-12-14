@@ -21,6 +21,7 @@ import { getT } from '../lib/i18n';
 import { slugifyDomain } from '../lib/supabase';
 import { getCategoryMeta, rankPersonalizedPublications } from '../lib/communityHub';
 import { DomainIcon } from '../components/DomainIcon';
+import { HomeCommunityStrip } from '../components/HomeCommunityStrip';
 
 export const HomePage: React.FC = () => {
   const {
@@ -217,6 +218,9 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* Live Member 24h Statuses & Community Posts Strip */}
+      <HomeCommunityStrip />
 
       {/* Main Unlimited Domains Grid */}
       <section id="domains-grid" className="w-full px-3 sm:px-6 pt-8 sm:pt-12">

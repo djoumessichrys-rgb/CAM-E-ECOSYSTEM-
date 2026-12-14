@@ -11,6 +11,7 @@ import {
   MessageCircle,
   Newspaper,
   PlusCircle,
+  Radio,
   Sparkles,
   User,
 } from 'lucide-react';
@@ -180,6 +181,18 @@ export const Navbar: React.FC = () => {
             </Link>
 
             <Link
+              to="/communaute"
+              className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${
+                isActive('/communaute')
+                  ? 'bg-[#007A5E] text-white shadow-xs'
+                  : 'bg-white/90 text-slate-700 hover:bg-white border border-slate-200/80'
+              }`}
+            >
+              <Radio className="w-3.5 h-3.5 shrink-0 text-[#CE1126]" />
+              <span>{lang === 'fr' ? 'Statuts & Posts' : 'Statuses & Posts'}</span>
+            </Link>
+
+            <Link
               to="/actualites"
               className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${
                 isActive('/actualites')
@@ -311,12 +324,22 @@ export const MobileBottomBar: React.FC<MobileBottomBarProps> = ({
         </Link>
 
         <Link
-          to="/actualites"
+          to="/communaute"
           className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-semibold ${
+            isActive('/communaute') ? 'text-[#007A5E]' : 'text-slate-500 hover:text-[#007A5E]'
+          }`}
+        >
+          <Radio className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
+          <span>{lang === 'fr' ? 'Posts' : 'Posts'}</span>
+        </Link>
+
+        <Link
+          to="/actualites"
+          className={`hidden sm:flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
             isActive('/actualites') ? 'text-[#007A5E]' : 'text-slate-500 hover:text-[#007A5E]'
           }`}
         >
-          <Newspaper className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
+          <Newspaper className="w-5 h-5" />
           <span>{lang === 'fr' ? 'Actus' : 'News'}</span>
         </Link>
 

@@ -9,6 +9,9 @@ import type {
   GroupedUserStatus,
   Language,
   UserCustomStickerItem,
+  UserPostCategory,
+  UserPostComment,
+  UserPostItem,
   UserStatusItem,
   UserStatusView,
 } from '../types';
@@ -470,13 +473,15 @@ export async function fetchActiveStatuses(currentUserId?: string | null): Promis
 }> {
   const localViewed = getLocallyViewedStatusIds(currentUserId);
   try {
+    // Allow small client/server clock skew; Supabase RLS enforces expires_at > now() on server
+    const cutoffIso = new Date(Date.now() - 2 * 60 * 1000).toISOString();
     const [statusRes, viewsRes] = await Promise.all([
       supabase
         .from('user_statuses')
         .select('*')
-        .gt('expires_at', new Date().toISOString())
+        .gt('expires_at', cutoffIso)
         .order('created_at', { ascending: true })
-        .limit(120),
+        .limit(150),
       currentUserId
         ? supabase
             .from('user_status_views')
@@ -707,3 +712,350 @@ export async function deleteCustomSticker(stickerId: string): Promise<{ error?: 
     return { error: err instanceof Error ? err.message : 'Erreur suppression sticker' };
   }
 }
+
+// ---------- COMMUNITY USER POSTS (PERMANENT, VIEWABLE BY EVERY USER) ----------
+
+export interface PostCategoryMeta {
+  id: UserPostCategory;
+  emoji: string;
+  labelFr: string;
+  labelEn: string;
+  badgeClass: string;
+}
+
+export const USER_POST_CATEGORIES: PostCategoryMeta[] = [
+  {
+    id: 'general',
+    emoji: '💬',
+    labelFr: 'Général',
+    labelEn: 'General',
+    badgeClass: 'bg-emerald-50 text-[#005C46] border-emerald-200',
+  },
+  {
+    id: 'vente',
+    emoji: '🏷️',
+    labelFr: 'À vendre / Offre',
+    labelEn: 'For Sale / Offer',
+    badgeClass: 'bg-amber-50 text-amber-900 border-amber-200',
+  },
+  {
+    id: 'service',
+    emoji: '🛠️',
+    labelFr: 'Service / Métier',
+    labelEn: 'Service / Skill',
+    badgeClass: 'bg-sky-50 text-sky-900 border-sky-200',
+  },
+  {
+    id: 'opportunite',
+    emoji: '🚀',
+    labelFr: 'Opportunité',
+    labelEn: 'Opportunity',
+    badgeClass: 'bg-violet-50 text-violet-900 border-violet-200',
+  },
+  {
+    id: 'question',
+    emoji: '❓',
+    labelFr: 'Question / Entraide',
+    labelEn: 'Question / Help',
+    badgeClass: 'bg-rose-50 text-rose-900 border-rose-200',
+  },
+  {
+    id: 'event',
+    emoji: '🎉',
+    labelFr: 'Événement',
+    labelEn: 'Event',
+    badgeClass: 'bg-teal-50 text-teal-900 border-teal-200',
+  },
+];
+
+export function getPostCategoryMeta(category?: string | null): PostCategoryMeta {
+  return (
+    USER_POST_CATEGORIES.find((c) => c.id === category) || USER_POST_CATEGORIES[0]
+  );
+}
+
+export async function uploadPostImage(
+  userId: string,
+  file: File
+): Promise<{ url?: string; error?: string }> {
+  if (!file.type.startsWith('image/')) {
+    return { error: 'Veuillez sélectionner une image (JPG, PNG, WebP, GIF).' };
+  }
+  if (file.size > 12 * 1024 * 1024) {
+    return { error: 'Image trop lourde (max 12 Mo avant compression).' };
+  }
+  try {
+    const isGif = file.type === 'image/gif' && file.size <= 6 * 1024 * 1024;
+    const payload: Blob = isGif ? file : await compressImageFile(file, 1280, 0.85);
+    const ext = isGif ? 'gif' : 'jpg';
+    const contentType = isGif ? 'image/gif' : 'image/jpeg';
+    const path = `${userId}/post-${Date.now()}.${ext}`;
+    const { error: upErr } = await supabase.storage
+      .from('post-media')
+      .upload(path, payload, {
+        contentType,
+        upsert: false,
+        cacheControl: '3600',
+      });
+    if (upErr) return { error: upErr.message };
+    const { data } = supabase.storage.from('post-media').getPublicUrl(path);
+    return { url: data.publicUrl };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Erreur téléversement image' };
+  }
+}
+
+export async function uploadPostVideo(
+  userId: string,
+  file: File
+): Promise<{ url?: string; error?: string }> {
+  const lowerName = (file.name || '').toLowerCase();
+  const baseMime = (file.type || '').split(';')[0].trim().toLowerCase();
+  const allowedMimes = new Set([
+    'video/mp4',
+    'video/webm',
+    'video/quicktime',
+    'video/3gpp',
+    'video/ogg',
+    'video/x-m4v',
+    'video/mpeg',
+  ]);
+
+  let contentType = allowedMimes.has(baseMime) ? baseMime : '';
+  if (!contentType) {
+    if (lowerName.endsWith('.mp4')) contentType = 'video/mp4';
+    else if (lowerName.endsWith('.webm')) contentType = 'video/webm';
+    else if (lowerName.endsWith('.mov')) contentType = 'video/quicktime';
+    else if (lowerName.endsWith('.3gp') || lowerName.endsWith('.3gpp')) contentType = 'video/3gpp';
+    else if (lowerName.endsWith('.ogv') || lowerName.endsWith('.ogg')) contentType = 'video/ogg';
+    else if (lowerName.endsWith('.m4v')) contentType = 'video/x-m4v';
+    else if (baseMime.startsWith('video/')) contentType = 'video/mp4';
+  }
+
+  if (!contentType) {
+    return { error: 'Veuillez sélectionner une vidéo valide (MP4, WebM, MOV, 3GP).' };
+  }
+  if (file.size > 35 * 1024 * 1024) {
+    return { error: 'Vidéo trop lourde (max 35 Mo).' };
+  }
+
+  try {
+    const ext =
+      contentType === 'video/webm'
+        ? 'webm'
+        : contentType === 'video/quicktime'
+        ? 'mov'
+        : contentType === 'video/3gpp'
+        ? '3gp'
+        : contentType === 'video/ogg'
+        ? 'ogv'
+        : 'mp4';
+    const path = `${userId}/post-video-${Date.now()}.${ext}`;
+    const { error: upErr } = await supabase.storage
+      .from('post-media')
+      .upload(path, file, {
+        contentType,
+        upsert: false,
+        cacheControl: '3600',
+      });
+    if (upErr) return { error: upErr.message };
+    const { data } = supabase.storage.from('post-media').getPublicUrl(path);
+    return { url: data.publicUrl };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Erreur téléversement vidéo' };
+  }
+}
+
+export async function fetchUserPosts(params?: {
+  userId?: string | null;
+  category?: UserPostCategory | 'all';
+  limit?: number;
+  currentUserId?: string | null;
+}): Promise<{
+  posts: UserPostItem[];
+  likedPostIds: Set<string>;
+}> {
+  try {
+    let query = supabase
+      .from('user_posts')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(params?.limit || 80);
+
+    if (params?.userId) {
+      query = query.eq('user_id', params.userId);
+    }
+    if (params?.category && params.category !== 'all') {
+      query = query.eq('category', params.category);
+    }
+
+    const [postsRes, likesRes] = await Promise.all([
+      query,
+      params?.currentUserId
+        ? supabase
+            .from('user_post_likes')
+            .select('post_id')
+            .eq('user_id', params.currentUserId)
+        : Promise.resolve({ data: [] as Array<{ post_id: string }> }),
+    ]);
+
+    const likedPostIds = new Set<string>();
+    for (const row of (likesRes.data as Array<{ post_id: string }>) || []) {
+      likedPostIds.add(row.post_id);
+    }
+
+    return {
+      posts: (postsRes.data as UserPostItem[]) || [],
+      likedPostIds,
+    };
+  } catch {
+    return { posts: [], likedPostIds: new Set() };
+  }
+}
+
+export async function fetchMemberActiveStatuses(targetUserId: string): Promise<UserStatusItem[]> {
+  try {
+    const cutoffIso = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    const { data } = await supabase
+      .from('user_statuses')
+      .select('*')
+      .eq('user_id', targetUserId)
+      .gt('expires_at', cutoffIso)
+      .order('created_at', { ascending: true })
+      .limit(30);
+    return (data as UserStatusItem[]) || [];
+  } catch {
+    return [];
+  }
+}
+
+export async function createUserPost(params: {
+  userId: string;
+  userName: string;
+  userAvatarUrl?: string | null;
+  userRole?: string | null;
+  userCity?: string | null;
+  category: UserPostCategory;
+  content: string;
+  mediaType: 'text' | 'image' | 'video';
+  imageUrl?: string | null;
+  videoUrl?: string | null;
+  mediaDurationSeconds?: number | null;
+  bgStyle?: string;
+}): Promise<{ data?: UserPostItem; error?: string }> {
+  try {
+    const { data, error } = await supabase
+      .from('user_posts')
+      .insert({
+        user_id: params.userId,
+        user_name: params.userName,
+        user_avatar_url: params.userAvatarUrl || null,
+        user_role: params.userRole || 'client',
+        user_city: params.userCity || 'Yaoundé',
+        category: params.category,
+        content: params.content.trim(),
+        media_type: params.mediaType,
+        image_url: params.imageUrl || null,
+        video_url: params.videoUrl || null,
+        media_duration_seconds: params.mediaDurationSeconds ?? null,
+        bg_style: params.bgStyle || 'emerald',
+      })
+      .select()
+      .single();
+    if (error) return { error: error.message };
+    return { data: data as UserPostItem };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Erreur publication du post' };
+  }
+}
+
+export async function deleteUserPost(postId: string): Promise<{ error?: string }> {
+  try {
+    const { error } = await supabase.from('user_posts').delete().eq('id', postId);
+    if (error) return { error: error.message };
+    return {};
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Erreur suppression du post' };
+  }
+}
+
+export async function toggleUserPostLike(
+  postId: string
+): Promise<{ liked: boolean; likesCount: number } | null> {
+  try {
+    const { data, error } = await supabase.rpc('toggle_user_post_like', {
+      target_post_id: postId,
+    });
+    if (error || !data) return null;
+    const parsed = data as { liked?: boolean; likes_count?: number };
+    return {
+      liked: Boolean(parsed.liked),
+      likesCount: typeof parsed.likes_count === 'number' ? parsed.likes_count : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function incrementUserPostView(postId: string): Promise<number | null> {
+  try {
+    const { data, error } = await supabase.rpc('increment_user_post_view', {
+      target_post_id: postId,
+    });
+    if (error) return null;
+    return typeof data === 'number' ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchUserPostComments(postId: string): Promise<UserPostComment[]> {
+  try {
+    const { data } = await supabase
+      .from('user_post_comments')
+      .select('*')
+      .eq('post_id', postId)
+      .order('created_at', { ascending: true })
+      .limit(100);
+    return (data as UserPostComment[]) || [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addUserPostComment(params: {
+  postId: string;
+  userId: string;
+  userName: string;
+  userAvatarUrl?: string | null;
+  content: string;
+}): Promise<{ data?: UserPostComment; error?: string }> {
+  try {
+    const { data, error } = await supabase
+      .from('user_post_comments')
+      .insert({
+        post_id: params.postId,
+        user_id: params.userId,
+        user_name: params.userName,
+        user_avatar_url: params.userAvatarUrl || null,
+        content: params.content.trim(),
+      })
+      .select()
+      .single();
+    if (error) return { error: error.message };
+    return { data: data as UserPostComment };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Erreur envoi commentaire' };
+  }
+}
+
+export async function deleteUserPostComment(commentId: string): Promise<{ error?: string }> {
+  try {
+    const { error } = await supabase.from('user_post_comments').delete().eq('id', commentId);
+    if (error) return { error: error.message };
+    return {};
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Erreur suppression commentaire' };
+  }
+}
+

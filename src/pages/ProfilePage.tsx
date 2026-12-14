@@ -15,6 +15,7 @@ import {
   MapPin,
   MessageCircle,
   PlusCircle,
+  Radio,
   Save,
   Shield,
   Trash2,
@@ -423,6 +424,13 @@ export const ProfilePage: React.FC = () => {
             <Briefcase className="w-4 h-4" />
             {t.profile.tabServices} ({myServices.length})
           </button>
+          <Link
+            to={`/communaute?user=${user.id}`}
+            className="shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-[#FCD116] hover:bg-[#f0c500] text-slate-950 shadow-sm transition-colors"
+          >
+            <Radio className="w-4 h-4 text-[#005C46]" />
+            {lang === 'fr' ? 'Mes Statuts & Posts' : 'My Statuses & Posts'}
+          </Link>
         </div>
       </div>
 

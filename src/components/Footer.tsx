@@ -32,6 +32,9 @@ export const Footer: React.FC = () => {
               <Link to="/" className="block hover:text-white">
                 {t.nav.home}
               </Link>
+              <Link to="/communaute" className="block hover:text-white">
+                {lang === 'fr' ? 'Statuts & Posts des Membres' : 'Member Statuses & Posts'}
+              </Link>
               <Link to="/actualites" className="block hover:text-white">
                 {lang === 'fr' ? 'Actualités & Concours CM' : 'Cameroon News & Concours'}
               </Link>

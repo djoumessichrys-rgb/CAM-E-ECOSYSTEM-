@@ -364,3 +364,43 @@ export interface NotificationItem {
   created_at: string;
 }
 
+export type UserPostCategory =
+  | 'general'
+  | 'vente'
+  | 'service'
+  | 'opportunite'
+  | 'question'
+  | 'event';
+
+export interface UserPostItem {
+  id: string;
+  user_id: string;
+  user_name: string;
+  user_avatar_url?: string | null;
+  user_role: string;
+  user_city: string;
+  category: UserPostCategory;
+  content: string;
+  media_type: StatusMediaType;
+  image_url?: string | null;
+  video_url?: string | null;
+  media_duration_seconds?: number | null;
+  bg_style: string;
+  likes_count: number;
+  comments_count: number;
+  views_count: number;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface UserPostComment {
+  id: string;
+  post_id: string;
+  user_id: string;
+  user_name: string;
+  user_avatar_url?: string | null;
+  content: string;
+  created_at: string;
+}
+
+

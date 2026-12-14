@@ -1638,6 +1638,7 @@ export const ChatPage: React.FC = () => {
             onOpenViewer={(idx) => setViewerGroupIndex(idx)}
             onRequireAuth={() => navigate('/auth')}
             onExit={() => navigate('/')}
+            onOpenFeed={() => navigate('/communaute')}
           />
         </div>
 
@@ -2100,13 +2101,24 @@ export const ChatPage: React.FC = () => {
                     )}
                     <button
                       type="button"
+                      onClick={() => navigate(`/communaute?user=${activeMember.id}`)}
+                      className="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      title={lang === 'fr' ? 'Voir ses posts & statuts' : 'View their posts & statuses'}
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-[#FCD116]" />
+                      <span className="hidden sm:inline">
+                        {lang === 'fr' ? 'Posts' : 'Posts'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setInspectMember(activeMember)}
                       className="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                      title={lang === 'fr' ? 'Voir la photo et le profil' : 'View photo & profile'}
+                      title={lang === 'fr' ? 'Voir la photo, les statuts et les posts' : 'View photo, statuses & posts'}
                     >
                       <Eye className="w-3.5 h-3.5 text-[#FCD116]" />
                       <span className="hidden sm:inline">
-                        {lang === 'fr' ? 'Voir profil' : 'View Photo'}
+                        {lang === 'fr' ? 'Profil' : 'Profile'}
                       </span>
                     </button>
                   </div>
@@ -2880,6 +2892,7 @@ export const ChatPage: React.FC = () => {
           const info = statusGroupByUserId.get(uid);
           if (info !== undefined) setViewerGroupIndex(info.index);
         }}
+        onViewAllPosts={(m) => navigate(`/communaute?user=${m.id}`)}
       />
 
       {/* WhatsApp-Style Create Status Modal */}
@@ -2890,6 +2903,8 @@ export const ChatPage: React.FC = () => {
           userId={user.id}
           userName={profile?.full_name || user.email?.split('@')[0] || 'Membre'}
           userAvatarUrl={profile?.avatar_url}
+          userRole={profile?.role}
+          userCity={profile?.city}
           onClose={() => setCreateStatusOpen(false)}
           onPublished={(newStatus) => {
             setStatuses((prev) => [...prev, newStatus]);

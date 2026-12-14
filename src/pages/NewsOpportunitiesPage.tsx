@@ -132,6 +132,21 @@ export const NewsOpportunitiesPage: React.FC = () => {
                 : `${aiMatchedCount} publication(s) matched automatically from your Super AI chats!`}
             </div>
           )}
+
+          <div className="pt-1">
+            <Link
+              to="/communaute"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-bold backdrop-blur-xs transition-colors"
+            >
+              <Sparkles className="w-4 h-4 text-[#FCD116]" />
+              <span>
+                {lang === 'fr'
+                  ? 'Voir les Statuts (24h) & Posts des Membres'
+                  : 'View Member 24h Statuses & Posts'}
+              </span>
+              <ArrowRight className="w-4 h-4 text-[#FCD116]" />
+            </Link>
+          </div>
         </div>
       </section>
 

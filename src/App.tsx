@@ -16,6 +16,7 @@ import { AuthPage } from './pages/AuthPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { NewsOpportunitiesPage } from './pages/NewsOpportunitiesPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { CommunityFeedPage } from './pages/CommunityFeedPage';
 
 const LazyOwnerAdminPage = React.lazy(() =>
   import('./pages/OwnerAdminPage').then((mod) => ({ default: mod.OwnerAdminPage }))
@@ -101,6 +102,7 @@ const AppShell: React.FC = () => {
             <Route path="/" element={<HomePage />} />
             <Route path="/domain/:slug" element={<DomainPage />} />
             <Route path="/actualites" element={<NewsOpportunitiesPage />} />
+            <Route path="/communaute" element={<CommunityFeedPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/education-hub" element={<EducationHubPage />} />
             <Route path="/chat" element={<ChatPage />} />
