@@ -7,17 +7,19 @@ interface PageExitArrowProps {
   onExit?: () => void;
   compact?: boolean;
   label?: string;
+  variant?: 'glass' | 'light';
   className?: string;
 }
 
 /**
- * Clean, calm Exit Arrow button positioned at the left edge of every entered full-page view.
+ * Vibrant, unmistakable Exit Arrow positioned right at the left edge of every entered full page.
  * Pressing it exits the entered page cleanly back to Home (/).
  */
 export const PageExitArrow: React.FC<PageExitArrowProps> = ({
   onExit,
   compact = false,
   label,
+  variant = 'light',
   className = '',
 }) => {
   const { lang } = useApp();
@@ -34,6 +36,11 @@ export const PageExitArrow: React.FC<PageExitArrowProps> = ({
     }
   };
 
+  const palette =
+    variant === 'glass'
+      ? 'bg-white/18 hover:bg-white/30 border border-white/30 text-white backdrop-blur-md shadow-sm'
+      : 'bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#005C46] shadow-xs';
+
   if (compact) {
     return (
       <button
@@ -41,7 +48,7 @@ export const PageExitArrow: React.FC<PageExitArrowProps> = ({
         onClick={handleClick}
         title={titleText}
         aria-label={titleText}
-        className={`w-9 h-9 rounded-xl bg-slate-100 hover:bg-emerald-50 border border-slate-200/90 hover:border-emerald-300 text-slate-700 hover:text-[#007A5E] flex items-center justify-center shrink-0 transition-colors cursor-pointer ${className}`}
+        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all cursor-pointer ${palette} ${className}`}
       >
         <ArrowLeft className="w-4 h-4" />
       </button>
@@ -54,9 +61,9 @@ export const PageExitArrow: React.FC<PageExitArrowProps> = ({
       onClick={handleClick}
       title={titleText}
       aria-label={titleText}
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 border border-slate-200/90 hover:border-emerald-300 text-slate-700 hover:text-[#007A5E] text-xs font-semibold shrink-0 transition-colors cursor-pointer ${className}`}
+      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold shrink-0 transition-all cursor-pointer ${palette} ${className}`}
     >
-      <ArrowLeft className="w-4 h-4 shrink-0" />
+      <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
       <span>{text}</span>
     </button>
   );
@@ -68,7 +75,7 @@ interface FloatingEdgeExitArrowProps {
 }
 
 /**
- * Sleek left-edge floating Exit Arrow tab that appears flush at the edge of the page
+ * Vibrant Cameroon-styled left-edge floating Exit Arrow tab docked flush at the edge of the page
  * whenever a user scrolls down a full-page entered view, ensuring 1-tap exit at all times.
  */
 export const FloatingEdgeExitArrow: React.FC<FloatingEdgeExitArrowProps> = ({
@@ -88,9 +95,9 @@ export const FloatingEdgeExitArrow: React.FC<FloatingEdgeExitArrowProps> = ({
       onClick={() => (onExit ? onExit() : navigate('/'))}
       title={titleText}
       aria-label={titleText}
-      className="fixed left-0 top-3 z-40 inline-flex items-center gap-1 pl-2 pr-3 py-2 rounded-r-full bg-white/95 backdrop-blur-md border border-l-0 border-slate-200/90 shadow-md text-slate-700 hover:text-[#007A5E] hover:bg-emerald-50 text-xs font-semibold transition-all cursor-pointer"
+      className="fixed left-0 top-3 z-40 inline-flex items-center gap-1.5 pl-2.5 pr-3.5 py-2 rounded-r-full bg-[#007A5E]/95 hover:bg-[#005C46] backdrop-blur-md border border-l-0 border-[#FCD116]/70 shadow-lg shadow-emerald-950/25 text-white text-xs font-extrabold transition-all cursor-pointer"
     >
-      <ArrowLeft className="w-4 h-4" />
+      <ArrowLeft className="w-4 h-4 text-[#FCD116]" />
       <span className="hidden sm:inline">{lang === 'fr' ? 'Quitter' : 'Exit'}</span>
     </button>
   );

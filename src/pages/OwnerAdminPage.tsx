@@ -360,32 +360,32 @@ export const OwnerAdminPage: React.FC = () => {
     : [];
 
   return (
-    <div className="w-full flex-1 min-h-full bg-[#F7F8FA] px-3 sm:px-6 py-4 sm:py-6 space-y-5">
-      {/* Calm White Owner Command Center Header */}
-      <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-2xs">
-        <div className="mb-3">
-          <PageExitArrow />
+    <div className="w-full flex-1 min-h-full bg-white/90 px-3 sm:px-6 py-4 sm:py-6 space-y-6">
+      {/* Owner Header Banner */}
+      <div className="rounded-3xl bg-gradient-to-r from-slate-950 via-[#0E3126] to-[#6E0D18] text-white p-6 sm:p-7 shadow-xl border border-[#FCD116]/30">
+        <div className="mb-4">
+          <PageExitArrow variant="glass" />
         </div>
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
-              <Crown className="w-6 h-6" />
+          <div className="flex items-start gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-[#FCD116] text-slate-950 flex items-center justify-center shrink-0 shadow-lg">
+              <Crown className="w-7 h-7" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 uppercase tracking-wider">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FCD116] text-slate-950 uppercase tracking-wider">
                   OWNER PRIVILEGED ACCESS
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-[#005C46] border border-emerald-200">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
                   RLS Enforced: {OWNER_EMAIL}
                 </span>
               </div>
-              <h1 className="font-display font-bold text-xl sm:text-2xl text-slate-900 mt-1">
+              <h1 className="font-display font-extrabold text-2xl sm:text-3xl mt-1">
                 {lang === 'fr'
                   ? 'Centre de Contrôle Propriétaire'
                   : 'Owner Command Center'}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+              <p className="text-xs sm:text-sm text-white/80 mt-0.5">
                 {lang === 'fr'
                   ? 'Supervision complète des comptes, données utilisateurs, chats IA, chats membres/prestataires, commandes FCFA et journaux d’activité.'
                   : 'Complete oversight of user accounts, stored data, AI logs, member & provider chats, FCFA orders, and platform audit logs.'}
@@ -398,7 +398,7 @@ export const OwnerAdminPage: React.FC = () => {
               type="button"
               onClick={loadAllOwnerData}
               disabled={loading}
-              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               {lang === 'fr' ? 'Actualiser' : 'Refresh'}
@@ -406,7 +406,7 @@ export const OwnerAdminPage: React.FC = () => {
             <button
               type="button"
               onClick={handleExportAllPlatformData}
-              className="px-3.5 py-2 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-semibold text-xs flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-[#FCD116] hover:bg-[#f0c500] text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-md cursor-pointer"
             >
               <Download className="w-4 h-4" />
               {lang === 'fr' ? 'Exporter Tout (JSON)' : 'Export All (JSON)'}
@@ -414,8 +414,8 @@ export const OwnerAdminPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Clean Segmented Navigation Tabs — All Visible Without Horizontal Scrolling */}
-        <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap gap-1.5">
+        {/* Navigation Tabs — All Visible Without Horizontal Scrolling */}
+        <div className="mt-5 flex flex-wrap gap-2">
           {[
             { id: 'overview', icon: Shield, label: lang === 'fr' ? 'Vue Globale' : 'Overview' },
             {
@@ -458,10 +458,10 @@ export const OwnerAdminPage: React.FC = () => {
                 key={tabItem.id}
                 type="button"
                 onClick={() => setActiveTab(tabItem.id as typeof activeTab)}
-                className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`shrink-0 px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#007A5E] text-white'
-                    : 'bg-[#F4F5F7] text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#FCD116] text-slate-950 shadow-sm'
+                    : 'bg-white/12 text-white hover:bg-white/20'
                 }`}
               >
                 <Icon className="w-4 h-4" />

@@ -399,6 +399,71 @@ export async function uploadStatusImage(
   }
 }
 
+export async function uploadStatusVideo(
+  userId: string,
+  file: File
+): Promise<{ url?: string; error?: string }> {
+  const lowerName = (file.name || '').toLowerCase();
+  const baseMime = (file.type || '').split(';')[0].trim().toLowerCase();
+  const allowedMimes = new Set([
+    'video/mp4',
+    'video/webm',
+    'video/quicktime',
+    'video/3gpp',
+    'video/ogg',
+    'video/x-m4v',
+    'video/mpeg',
+  ]);
+
+  let contentType = allowedMimes.has(baseMime) ? baseMime : '';
+  if (!contentType) {
+    if (lowerName.endsWith('.mp4')) contentType = 'video/mp4';
+    else if (lowerName.endsWith('.webm')) contentType = 'video/webm';
+    else if (lowerName.endsWith('.mov')) contentType = 'video/quicktime';
+    else if (lowerName.endsWith('.3gp') || lowerName.endsWith('.3gpp')) contentType = 'video/3gpp';
+    else if (lowerName.endsWith('.ogv') || lowerName.endsWith('.ogg')) contentType = 'video/ogg';
+    else if (lowerName.endsWith('.m4v')) contentType = 'video/x-m4v';
+    else if (baseMime.startsWith('video/')) contentType = 'video/mp4';
+  }
+
+  if (!contentType) {
+    return {
+      error: 'Veuillez sélectionner une vidéo valide (MP4, WebM, MOV, 3GP).',
+    };
+  }
+  if (file.size > 35 * 1024 * 1024) {
+    return {
+      error: 'Vidéo trop lourde (max 35 Mo pour un statut fluide).',
+    };
+  }
+
+  try {
+    const ext =
+      contentType === 'video/webm'
+        ? 'webm'
+        : contentType === 'video/quicktime'
+        ? 'mov'
+        : contentType === 'video/3gpp'
+        ? '3gp'
+        : contentType === 'video/ogg'
+        ? 'ogv'
+        : 'mp4';
+    const path = `${userId}/status-video-${Date.now()}.${ext}`;
+    const { error: upErr } = await supabase.storage
+      .from('status-media')
+      .upload(path, file, {
+        contentType,
+        upsert: false,
+        cacheControl: '3600',
+      });
+    if (upErr) return { error: upErr.message };
+    const { data } = supabase.storage.from('status-media').getPublicUrl(path);
+    return { url: data.publicUrl };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Erreur téléversement vidéo' };
+  }
+}
+
 export async function fetchActiveStatuses(currentUserId?: string | null): Promise<{
   statuses: UserStatusItem[];
   viewedIds: Set<string>;
@@ -477,9 +542,11 @@ export async function createUserStatus(params: {
   userId: string;
   userName: string;
   userAvatarUrl?: string | null;
-  mediaType: 'text' | 'image';
+  mediaType: 'text' | 'image' | 'video';
   caption: string;
   imageUrl?: string | null;
+  videoUrl?: string | null;
+  mediaDurationSeconds?: number | null;
   bgStyle: string;
 }): Promise<{ data?: UserStatusItem; error?: string }> {
   try {
@@ -492,6 +559,8 @@ export async function createUserStatus(params: {
         media_type: params.mediaType,
         caption: params.caption.trim(),
         image_url: params.imageUrl || null,
+        video_url: params.videoUrl || null,
+        media_duration_seconds: params.mediaDurationSeconds ?? null,
         bg_style: params.bgStyle,
       })
       .select()

@@ -63,8 +63,8 @@ const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="h-[100dvh] w-full max-w-[100vw] overflow-hidden flex flex-col bg-[#F7F8FA] text-[#18181B]">
-      {/* Top Head Band shown ONLY on Home; Entered pages occupy the FULL page from the top edge */}
+    <div className="h-[100dvh] w-full max-w-[100vw] overflow-hidden flex flex-col bg-gradient-to-br from-[#ECF5F0] via-[#F7FAF8] to-[#EEF4F1] text-[#0F1A17]">
+      {/* Top Head Band shown on Home; Entered pages occupy the FULL page right from the top edge */}
       {isHomePage ? (
         <div className="shrink-0 z-40">
           <Navbar />
@@ -72,7 +72,7 @@ const AppShell: React.FC = () => {
         </div>
       ) : (
         <div className="shrink-0 z-40">
-          <div className="h-[2.5px] w-full cam-tricolore-bar" />
+          <div className="h-[3px] w-full cam-tricolore-bar" />
           <NotificationBannerAndToast />
         </div>
       )}
@@ -82,7 +82,7 @@ const AppShell: React.FC = () => {
         visible={!isHomePage && !isFullViewportWorkspace && scrolledDown}
       />
 
-      {/* Full-Page Workspace — Occupies 100% of the Page Above the Down Band */}
+      {/* Full-Page Workspace + Rolling-Down Footer Information Band */}
       <div
         id="app-scroll-container"
         onScroll={handleBoardScroll}
@@ -111,7 +111,8 @@ const AppShell: React.FC = () => {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
-        {isHomePage && <Footer />}
+        {/* Restored Joyful Dark-Emerald Rolling-Down Information Band across all scrollable pages */}
+        {!isFullViewportWorkspace && <Footer />}
       </div>
 
       {/* Static Down Band Function — Always active on entered full pages (all viewports) and mobile Home */}

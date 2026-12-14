@@ -97,7 +97,7 @@ export interface DirectMessage {
   _failed?: boolean;
 }
 
-export type StatusMediaType = 'text' | 'image';
+export type StatusMediaType = 'text' | 'image' | 'video';
 
 export interface UserStatusItem {
   id: string;
@@ -107,6 +107,8 @@ export interface UserStatusItem {
   media_type: StatusMediaType;
   caption: string;
   image_url?: string | null;
+  video_url?: string | null;
+  media_duration_seconds?: number | null;
   bg_style: string;
   views_count: number;
   created_at: string;

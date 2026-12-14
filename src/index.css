@@ -22,10 +22,6 @@
     overflow: hidden;
     overscroll-behavior: none;
     font-family: var(--font-sans);
-    background-color: #F7F8FA;
-    color: #18181B;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
   }
 }
 
@@ -33,17 +29,19 @@
   font-family: var(--font-display);
 }
 
-/* Subtle Cameroon tricolore top micro-accent line */
+/* Signature Cameroon tricolore micro-accent bar */
 .cam-tricolore-bar {
   background: linear-gradient(90deg, #007A5E 0%, #007A5E 33.33%, #CE1126 33.33%, #CE1126 66.66%, #FCD116 66.66%, #FCD116 100%);
 }
 
-/* Calm, eye-friendly interactive board surface (zero noisy pattern fatigue) */
+/* Subtle WhatsApp-inspired chat pattern */
 .chat-wallpaper {
-  background-color: #F7F8FA;
+  background-color: #EFEAE2;
+  background-image: radial-gradient(rgba(0, 122, 94, 0.08) 1px, transparent 1px);
+  background-size: 18px 18px;
 }
 
-/* Custom sleek subtle scrollbar */
+/* Custom sleek scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -52,16 +50,16 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(24, 24, 27, 0.14);
+  background: rgba(15, 26, 23, 0.16);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 122, 94, 0.4);
+  background: rgba(0, 122, 94, 0.45);
 }
 
 @keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 122, 94, 0.25); }
-  50% { box-shadow: 0 0 0 8px rgba(0, 122, 94, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(252, 209, 22, 0.45); }
+  50% { box-shadow: 0 0 0 10px rgba(252, 209, 22, 0); }
 }
 
 .pulse-gold {

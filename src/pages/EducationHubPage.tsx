@@ -95,51 +95,50 @@ export const EducationHubPage: React.FC = () => {
   };
 
   return (
-    <div className="w-full flex-1 min-h-full bg-[#F7F8FA] pb-6">
-      {/* Calm White Education Hub Board Header */}
-      <section className="w-full bg-white border-b border-slate-200/90">
-        <div className="w-full px-3 sm:px-6 py-4 sm:py-5">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <PageExitArrow />
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#005C46] font-semibold text-xs">
-              <GraduationCap className="w-3.5 h-3.5 text-[#007A5E]" />
+    <div className="w-full flex-1 min-h-full bg-white/85 pb-6">
+      {/* Education Hub Hero */}
+      <section className="bg-gradient-to-br from-[#004E3B] via-[#007A5E] to-[#0E3F39] text-white">
+        <div className="w-full px-3 sm:px-6 py-6 sm:py-9">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <PageExitArrow variant="glass" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FCD116] text-slate-950 font-extrabold text-xs tracking-wide">
+              <GraduationCap className="w-4 h-4" />
               {t.educationHub.badge}
             </span>
           </div>
-
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="max-w-2xl">
-              <h1 className="font-display font-bold text-xl sm:text-2xl leading-tight text-slate-900">
+              <h1 className="font-display font-bold text-3xl sm:text-4xl leading-tight">
                 {t.educationHub.title}
               </h1>
-              <p className="text-sm text-slate-600 mt-1 leading-relaxed">
+              <p className="text-sm sm:text-base text-emerald-50/90 mt-2.5 leading-relaxed">
                 {t.educationHub.subtitle}
               </p>
             </div>
 
             <Link
               to="/domain/education"
-              className="self-start lg:self-center px-4 py-2.5 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-semibold text-sm flex items-center gap-2 transition-colors"
+              className="self-start lg:self-center px-5 py-3.5 rounded-2xl bg-white text-[#005C46] hover:bg-emerald-50 font-extrabold text-sm shadow-lg flex items-center gap-2 transition-colors"
             >
-              <Bot className="w-4 h-4 text-[#FCD116]" />
+              <Bot className="w-5 h-5 text-[#007A5E]" />
               {t.educationHub.openFullTutor}
             </Link>
           </div>
 
-          {/* Clean Search & Exam Filter Tabs */}
-          <div className="mt-4 space-y-2.5">
+          {/* Search & Exam Filter Tabs */}
+          <div className="mt-7 space-y-3">
             <div className="relative max-w-xl">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t.educationHub.searchPlaceholder}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#F7F8FA] border border-slate-200 focus:bg-white focus:border-[#007A5E]/60 text-slate-900 placeholder:text-slate-400 text-sm outline-none transition-colors"
+                className="w-full pl-12 pr-4 py-3 rounded-2xl bg-white text-slate-900 placeholder:text-slate-400 text-sm font-medium shadow-md outline-none"
               />
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {EXAM_FILTERS.map((type) => {
                 const active = selectedType === type;
                 const count =
@@ -151,10 +150,10 @@ export const EducationHubPage: React.FC = () => {
                     key={type}
                     type="button"
                     onClick={() => setSelectedType(type)}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                    className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                       active
-                        ? 'bg-[#007A5E] text-white'
-                        : 'bg-[#F4F5F7] hover:bg-slate-200/70 text-slate-600'
+                        ? 'bg-[#FCD116] text-slate-950 shadow-md'
+                        : 'bg-white/15 hover:bg-white/25 text-white'
                     }`}
                   >
                     {type === 'ALL' ? t.educationHub.allExams : type}{' '}
