@@ -96,7 +96,7 @@ export const NewsOpportunitiesPage: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 lg:pb-16 space-y-8">
+    <div className="w-full flex-1 min-h-full bg-white/90 px-3 sm:px-6 py-4 sm:py-6 space-y-6">
       {/* Hero Header */}
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#005C46] via-[#007A5E] to-[#0F2C23] text-white p-6 sm:p-10 shadow-xl">
         <div className="absolute -right-12 -top-12 w-60 h-60 rounded-full bg-[#FCD116]/15 blur-2xl pointer-events-none" />

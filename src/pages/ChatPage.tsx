@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   BadgeCheck,
   Briefcase,
+  CalendarDays,
   Check,
   CheckCheck,
   CreditCard,
@@ -43,6 +44,11 @@ import {
   getStickerPreviewText,
   type ChatStickerDef,
 } from '../lib/chatStickersAndEmojis';
+import {
+  formatConversationTimestamp,
+  groupConversationsByDeliveryDay,
+  groupMessagesByDeliveryDay,
+} from '../lib/chatDateGrouping';
 import { ProviderAvatar } from '../components/ProviderAvatar';
 import { UserAvatar } from '../components/UserAvatar';
 import { UserProfileModal } from '../components/UserProfileModal';
@@ -188,6 +194,10 @@ export const ChatPage: React.FC = () => {
   const [customStickers, setCustomStickers] = useState<UserCustomStickerItem[]>([]);
   const [createStickerOpen, setCreateStickerOpen] = useState(false);
 
+  // --- Chat Classification by Day of Delivery ---
+  const [selectedDirectDay, setSelectedDirectDay] = useState<string>('all');
+  const [selectedProviderDay, setSelectedProviderDay] = useState<string>('all');
+
   const directInputRef = useRef<HTMLInputElement>(null);
   const providerInputRef = useRef<HTMLInputElement>(null);
 
@@ -195,10 +205,12 @@ export const ChatPage: React.FC = () => {
   const activeDirectConvRef = useRef<string | null>(null);
   activeDirectConvRef.current = activeDirectConvId;
 
-  // Reset picker & voice recorder cleanly when switching active chats
+  // Reset picker, voice recorder & day filter cleanly when switching active chats
   useEffect(() => {
     setPickerOpen(false);
     setRecordingVoice(false);
+    setSelectedDirectDay('all');
+    setSelectedProviderDay('all');
   }, [activeMember?.id, activeProviderId]);
 
   const togglePicker = (targetTab: 'emojis' | 'stickers') => {
@@ -520,6 +532,7 @@ export const ChatPage: React.FC = () => {
     if (!text || !user || !activeMember || sendingDirect) return;
 
     setDirectError(null);
+    setSelectedDirectDay('all');
     if (!retryText) setDirectDraft('');
     setSendingDirect(true);
 
@@ -617,6 +630,7 @@ export const ChatPage: React.FC = () => {
   const handleSendDirectSticker = async (sticker: ChatStickerDef) => {
     if (!user || !activeMember || sendingDirect) return;
     setDirectError(null);
+    setSelectedDirectDay('all');
     setSendingDirect(true);
 
     const senderName = profile?.full_name || user.email?.split('@')[0] || 'Membre';
@@ -698,6 +712,7 @@ export const ChatPage: React.FC = () => {
   const handleSendDirectCustomSticker = async (sticker: UserCustomStickerItem) => {
     if (!user || !activeMember || sendingDirect) return;
     setDirectError(null);
+    setSelectedDirectDay('all');
     setSendingDirect(true);
 
     const senderName = profile?.full_name || user.email?.split('@')[0] || 'Membre';
@@ -800,6 +815,7 @@ export const ChatPage: React.FC = () => {
     }
 
     setDirectError(null);
+    setSelectedDirectDay('all');
     const senderName = profile?.full_name || user.email?.split('@')[0] || 'Membre';
     const previewText =
       lang === 'fr'
@@ -1247,6 +1263,7 @@ export const ChatPage: React.FC = () => {
     if (!text || !activeProvider) return;
 
     setDraft('');
+    setSelectedProviderDay('all');
     const pid = activeProvider.id;
     const now = new Date().toISOString();
     const senderName = profile?.full_name || user?.email?.split('@')[0] || 'Moi';
@@ -1327,6 +1344,7 @@ export const ChatPage: React.FC = () => {
   // Send Sticker in Provider Chat
   const handleSendProviderSticker = async (sticker: ChatStickerDef) => {
     if (!activeProvider) return;
+    setSelectedProviderDay('all');
     const pid = activeProvider.id;
     const now = new Date().toISOString();
     const senderName = profile?.full_name || user?.email?.split('@')[0] || 'Moi';
@@ -1401,6 +1419,7 @@ export const ChatPage: React.FC = () => {
   // Send Unlimited Custom Sticker in Provider Chat
   const handleSendProviderCustomSticker = async (sticker: UserCustomStickerItem) => {
     if (!activeProvider) return;
+    setSelectedProviderDay('all');
     const pid = activeProvider.id;
     const now = new Date().toISOString();
     const senderName = profile?.full_name || user?.email?.split('@')[0] || 'Moi';
@@ -1460,6 +1479,7 @@ export const ChatPage: React.FC = () => {
       return;
     }
 
+    setSelectedProviderDay('all');
     const pid = activeProvider.id;
     const now = new Date().toISOString();
     const senderName = profile?.full_name || user?.email?.split('@')[0] || 'Moi';
@@ -1550,6 +1570,48 @@ export const ChatPage: React.FC = () => {
 
   const hasActivePane = Boolean(activeProvider || activeMember);
 
+  // Classify Sidebar Conversations by Day of Delivery
+  const groupedProviderSidebar = useMemo(
+    () => groupConversationsByDeliveryDay(conversationList, (item) => item.conv.lastMessageAt, lang),
+    [conversationList, lang]
+  );
+
+  const groupedMemberSidebar = useMemo(() => {
+    const convByOtherId = new Map<string, DirectConversation>();
+    for (const c of directConvs) {
+      const other = c.participant_a === user?.id ? c.participant_b : c.participant_a;
+      convByOtherId.set(other, c);
+    }
+    return groupConversationsByDeliveryDay(
+      filteredMembers,
+      (m) => convByOtherId.get(m.id)?.last_message_at || null,
+      lang
+    );
+  }, [directConvs, filteredMembers, lang, user?.id]);
+
+  // Classify Direct Messages & Provider Messages by Day of Delivery
+  const directMessageDayGroups = useMemo(
+    () => groupMessagesByDeliveryDay(directMessages, lang),
+    [directMessages, lang]
+  );
+
+  const visibleDirectDayGroups = useMemo(() => {
+    if (selectedDirectDay === 'all') return directMessageDayGroups;
+    const filtered = directMessageDayGroups.filter((g) => g.dayKey === selectedDirectDay);
+    return filtered.length > 0 ? filtered : directMessageDayGroups;
+  }, [directMessageDayGroups, selectedDirectDay]);
+
+  const providerMessageDayGroups = useMemo(
+    () => groupMessagesByDeliveryDay(activeConversation?.messages || [], lang),
+    [activeConversation?.messages, lang]
+  );
+
+  const visibleProviderDayGroups = useMemo(() => {
+    if (selectedProviderDay === 'all') return providerMessageDayGroups;
+    const filtered = providerMessageDayGroups.filter((g) => g.dayKey === selectedProviderDay);
+    return filtered.length > 0 ? filtered : providerMessageDayGroups;
+  }, [providerMessageDayGroups, selectedProviderDay]);
+
   const activeMemberOnline = activeMember
     ? isUserOnline(activeMember.id, activeMember.last_active_at, onlineUserIds)
     : false;
@@ -1558,8 +1620,8 @@ export const ChatPage: React.FC = () => {
     : undefined;
 
   return (
-    <div className="max-w-7xl mx-auto px-0 sm:px-6 py-0 sm:py-4">
-      <div className="bg-white sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-xl overflow-hidden flex flex-col h-[calc(100dvh-225px)] lg:h-[calc(100dvh-145px)] min-h-[460px]">
+    <div className="w-full h-full flex-1 min-h-0 flex flex-col bg-white overflow-hidden">
+      <div className="w-full h-full flex-1 min-h-0 bg-white overflow-hidden flex flex-col">
         {/* WhatsApp-Style 24h Status Strip (Cleanly Wrapped — Zero Horizontal Scroll) */}
         <div className={hasActivePane ? 'hidden lg:block shrink-0' : 'block shrink-0'}>
           <StatusStrip
@@ -1711,48 +1773,73 @@ export const ChatPage: React.FC = () => {
                     </div>
                   </div>
                 ) : (
-                  conversationList.map(({ conv, provider }) => {
-                    const selected = provider.id === activeProviderId && !activeMember;
-                    const dom = domains.find((d) => d.slug === provider.domain_slug);
-                    return (
-                      <button
-                        key={provider.id}
-                        type="button"
-                        onClick={() => {
-                          setActiveMember(null);
-                          setActiveProviderId(provider.id);
-                          navigate(`/chat/${provider.id}`);
-                        }}
-                        className={`w-full px-4 py-3 flex items-start gap-3 text-left transition-colors cursor-pointer ${
-                          selected ? 'bg-emerald-50/90 border-l-4 border-[#007A5E]' : 'hover:bg-slate-50'
-                        }`}
-                      >
-                        <ProviderAvatar
-                          src={provider.avatar_url}
-                          name={provider.name}
-                          size="sm"
-                          online={provider.is_online}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-sm text-slate-900 truncate">
-                              {provider.name}
-                            </span>
-                            <span className="text-[10px] text-slate-400 shrink-0">
-                              {formatTime(conv.lastMessageAt)}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-600 truncate mt-0.5">{conv.lastMessage}</p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100/80 text-[#005C46]">
-                              {dom ? (lang === 'fr' ? dom.name_fr : dom.name_en) : provider.domain_slug}
-                            </span>
-                            <span className="text-[10px] text-slate-400">{provider.city}</span>
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })
+                  groupedProviderSidebar.map((group) => (
+                    <div key={`prov-day-${group.dayKey}`}>
+                      <div className="sticky top-0 z-10 px-3.5 py-1.5 bg-emerald-50/95 backdrop-blur-xs border-y border-emerald-100 flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wider text-[#005C46]">
+                        <span className="inline-flex items-center gap-1.5 truncate">
+                          <CalendarDays className="w-3 h-3 text-[#007A5E] shrink-0" />
+                          <span className="truncate">{group.label}</span>
+                        </span>
+                        <span className="px-1.5 py-0.2 rounded-full bg-white text-[#007A5E] border border-emerald-200 shrink-0">
+                          {group.items.length}
+                        </span>
+                      </div>
+                      <div className="divide-y divide-slate-100">
+                        {group.items.map(({ conv, provider }) => {
+                          const selected = provider.id === activeProviderId && !activeMember;
+                          const dom = domains.find((d) => d.slug === provider.domain_slug);
+                          return (
+                            <button
+                              key={provider.id}
+                              type="button"
+                              onClick={() => {
+                                setActiveMember(null);
+                                setActiveProviderId(provider.id);
+                                navigate(`/chat/${provider.id}`);
+                              }}
+                              className={`w-full px-4 py-3 flex items-start gap-3 text-left transition-colors cursor-pointer ${
+                                selected
+                                  ? 'bg-emerald-50/90 border-l-4 border-[#007A5E]'
+                                  : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              <ProviderAvatar
+                                src={provider.avatar_url}
+                                name={provider.name}
+                                size="sm"
+                                online={provider.is_online}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-bold text-sm text-slate-900 truncate">
+                                    {provider.name}
+                                  </span>
+                                  <span className="text-[10px] font-semibold text-slate-400 shrink-0">
+                                    {formatConversationTimestamp(conv.lastMessageAt, lang)}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-slate-600 truncate mt-0.5">
+                                  {conv.lastMessage}
+                                </p>
+                                <div className="flex items-center gap-2 mt-1">
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100/80 text-[#005C46]">
+                                    {dom
+                                      ? lang === 'fr'
+                                        ? dom.name_fr
+                                        : dom.name_en
+                                      : provider.domain_slug}
+                                  </span>
+                                  <span className="text-[10px] text-slate-400">
+                                    {provider.city}
+                                  </span>
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))
                 )
               ) : membersLoading ? (
                 <div className="p-8 text-center text-xs text-slate-500">
@@ -1773,119 +1860,145 @@ export const ChatPage: React.FC = () => {
                   </p>
                 </div>
               ) : (
-                filteredMembers.map((m) => {
-                  const selected = activeMember?.id === m.id;
-                  const existingConv = directConvs.find(
-                    (c) =>
-                      (c.participant_a === user?.id && c.participant_b === m.id) ||
-                      (c.participant_b === user?.id && c.participant_a === m.id)
-                  );
-                  const unreadCount = existingConv ? unreadByConv[existingConv.id] || 0 : 0;
-                  const roleMeta = getRoleMeta(m.role);
-                  const online = isUserOnline(m.id, m.last_active_at, onlineUserIds);
-                  const stInfo = statusGroupByUserId.get(m.id);
+                groupedMemberSidebar.map((group) => (
+                  <div key={`mem-day-${group.dayKey}`}>
+                    <div className="sticky top-0 z-10 px-3.5 py-1.5 bg-emerald-50/95 backdrop-blur-xs border-y border-emerald-100 flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wider text-[#005C46]">
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        {group.dayKey === 'none' ? (
+                          <Users className="w-3 h-3 text-[#007A5E] shrink-0" />
+                        ) : (
+                          <CalendarDays className="w-3 h-3 text-[#007A5E] shrink-0" />
+                        )}
+                        <span className="truncate">{group.label}</span>
+                      </span>
+                      <span className="px-1.5 py-0.2 rounded-full bg-white text-[#007A5E] border border-emerald-200 shrink-0">
+                        {group.items.length}
+                      </span>
+                    </div>
 
-                  return (
-                    <div
-                      key={m.id}
-                      onClick={() => openDirectChat(m)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          openDirectChat(m);
-                        }
-                      }}
-                      className={`w-full px-3.5 py-3 flex items-start gap-3 text-left transition-colors cursor-pointer ${
-                        selected ? 'bg-emerald-50/90 border-l-4 border-[#007A5E]' : 'hover:bg-slate-50'
-                      }`}
-                    >
-                      {/* Clickable Avatar to inspect profile photo directly */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setInspectMember(m);
-                        }}
-                        title={
-                          lang === 'fr'
-                            ? `Voir la photo de profil de ${m.full_name}`
-                            : `View ${m.full_name}'s profile picture`
-                        }
-                        className="shrink-0 rounded-full hover:scale-105 transition-transform cursor-pointer"
-                      >
-                        <UserAvatar
-                          src={m.avatar_url}
-                          name={m.full_name}
-                          size="md"
-                          online={online}
-                          showOfflineDot
-                          statusRing={
-                            stInfo ? (stInfo.hasUnviewed ? 'unviewed' : 'viewed') : 'none'
-                          }
-                        />
-                      </button>
+                    <div className="divide-y divide-slate-100">
+                      {group.items.map((m) => {
+                        const selected = activeMember?.id === m.id;
+                        const existingConv = directConvs.find(
+                          (c) =>
+                            (c.participant_a === user?.id && c.participant_b === m.id) ||
+                            (c.participant_b === user?.id && c.participant_a === m.id)
+                        );
+                        const unreadCount = existingConv ? unreadByConv[existingConv.id] || 0 : 0;
+                        const roleMeta = getRoleMeta(m.role);
+                        const online = isUserOnline(m.id, m.last_active_at, onlineUserIds);
+                        const stInfo = statusGroupByUserId.get(m.id);
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-sm text-slate-900 truncate flex items-center gap-1">
-                            {m.full_name}
-                            {m.is_verified && (
-                              <BadgeCheck className="w-3.5 h-3.5 text-[#007A5E] shrink-0" />
-                            )}
-                          </span>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {existingConv?.last_message_at && (
-                              <span className="text-[10px] text-slate-400">
-                                {formatTime(existingConv.last_message_at)}
-                              </span>
-                            )}
-                            {unreadCount > 0 && (
-                              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#00A884] text-white text-[10px] font-extrabold inline-flex items-center justify-center">
-                                {unreadCount}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <p className="text-xs text-slate-600 truncate mt-0.5">
-                          {existingConv?.last_message ||
-                            (lang === 'fr'
-                              ? 'Cliquez pour démarrer une discussion'
-                              : 'Tap to start a chat')}
-                        </p>
-
-                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                          <span
-                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                              online
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-slate-100 text-slate-500'
+                        return (
+                          <div
+                            key={m.id}
+                            onClick={() => openDirectChat(m)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                openDirectChat(m);
+                              }
+                            }}
+                            className={`w-full px-3.5 py-3 flex items-start gap-3 text-left transition-colors cursor-pointer ${
+                              selected
+                                ? 'bg-emerald-50/90 border-l-4 border-[#007A5E]'
+                                : 'hover:bg-slate-50'
                             }`}
                           >
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                online ? 'bg-emerald-500' : 'bg-slate-400'
-                              }`}
-                            />
-                            {online
-                              ? lang === 'fr'
-                                ? 'En ligne'
-                                : 'Online'
-                              : lang === 'fr'
-                              ? 'Hors ligne'
-                              : 'Offline'}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200">
-                            {roleMeta.emoji} {lang === 'fr' ? roleMeta.label_fr : roleMeta.label_en}
-                          </span>
-                          <span className="text-[10px] text-slate-400">{m.city}</span>
-                        </div>
-                      </div>
+                            {/* Clickable Avatar to inspect profile photo directly */}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setInspectMember(m);
+                              }}
+                              title={
+                                lang === 'fr'
+                                  ? `Voir la photo de profil de ${m.full_name}`
+                                  : `View ${m.full_name}'s profile picture`
+                              }
+                              className="shrink-0 rounded-full hover:scale-105 transition-transform cursor-pointer"
+                            >
+                              <UserAvatar
+                                src={m.avatar_url}
+                                name={m.full_name}
+                                size="md"
+                                online={online}
+                                showOfflineDot
+                                statusRing={
+                                  stInfo ? (stInfo.hasUnviewed ? 'unviewed' : 'viewed') : 'none'
+                                }
+                              />
+                            </button>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-bold text-sm text-slate-900 truncate flex items-center gap-1">
+                                  {m.full_name}
+                                  {m.is_verified && (
+                                    <BadgeCheck className="w-3.5 h-3.5 text-[#007A5E] shrink-0" />
+                                  )}
+                                </span>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {existingConv?.last_message_at && (
+                                    <span className="text-[10px] font-semibold text-slate-400">
+                                      {formatConversationTimestamp(
+                                        existingConv.last_message_at,
+                                        lang
+                                      )}
+                                    </span>
+                                  )}
+                                  {unreadCount > 0 && (
+                                    <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#00A884] text-white text-[10px] font-extrabold inline-flex items-center justify-center">
+                                      {unreadCount}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              <p className="text-xs text-slate-600 truncate mt-0.5">
+                                {existingConv?.last_message ||
+                                  (lang === 'fr'
+                                    ? 'Cliquez pour démarrer une discussion'
+                                    : 'Tap to start a chat')}
+                              </p>
+
+                              <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                <span
+                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                    online
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : 'bg-slate-100 text-slate-500'
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-1.5 h-1.5 rounded-full ${
+                                      online ? 'bg-emerald-500' : 'bg-slate-400'
+                                    }`}
+                                  />
+                                  {online
+                                    ? lang === 'fr'
+                                      ? 'En ligne'
+                                      : 'Online'
+                                    : lang === 'fr'
+                                    ? 'Hors ligne'
+                                    : 'Offline'}
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200">
+                                  {roleMeta.emoji}{' '}
+                                  {lang === 'fr' ? roleMeta.label_fr : roleMeta.label_en}
+                                </span>
+                                <span className="text-[10px] text-slate-400">{m.city}</span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })
+                  </div>
+                ))
               )}
             </div>
           </aside>
@@ -2037,8 +2150,43 @@ export const ChatPage: React.FC = () => {
                       </div>
                     )}
 
-                    {/* Direct Messages Feed */}
-                    <div className="flex-1 overflow-y-auto chat-wallpaper p-4 space-y-3">
+                    {/* Day-of-Delivery Classification Bar (Wrapped — Zero Horizontal Scroll) */}
+                    {!directMessagesLoading && directMessageDayGroups.length > 0 && (
+                      <div className="px-3 py-1.5 bg-white/95 border-b border-slate-200 flex flex-wrap items-center gap-1.5 shrink-0">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mr-0.5">
+                          <CalendarDays className="w-3.5 h-3.5 text-[#007A5E]" />
+                          {lang === 'fr' ? 'Par jour :' : 'By day:'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDirectDay('all')}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                            selectedDirectDay === 'all'
+                              ? 'bg-[#007A5E] text-white shadow-xs'
+                              : 'bg-slate-100 text-slate-600 hover:bg-emerald-50'
+                          }`}
+                        >
+                          {lang === 'fr' ? 'Tous' : 'All'} ({directMessages.length})
+                        </button>
+                        {directMessageDayGroups.map((grp) => (
+                          <button
+                            key={`d-chip-${grp.dayKey}`}
+                            type="button"
+                            onClick={() => setSelectedDirectDay(grp.dayKey)}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                              selectedDirectDay === grp.dayKey
+                                ? 'bg-[#FCD116] text-slate-950 shadow-xs'
+                                : 'bg-slate-100 text-slate-600 hover:bg-amber-50'
+                            }`}
+                          >
+                            {grp.shortLabel} ({grp.items.length})
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Direct Messages Feed — Classified by Day of Delivery */}
+                    <div className="flex-1 overflow-y-auto chat-wallpaper p-4 space-y-4">
                       {directMessagesLoading ? (
                         <div className="flex justify-center pt-10">
                           <div className="bg-white/90 px-4 py-2 rounded-full text-xs font-semibold text-slate-600 shadow-xs">
@@ -2072,121 +2220,68 @@ export const ChatPage: React.FC = () => {
                           </div>
                         </div>
                       ) : (
-                        directMessages.map((msg) => {
-                          const isMine = msg.sender_id === user.id;
-                          const isSticker =
-                            msg.message_type === 'sticker' ||
-                            Boolean(msg.sticker_id) ||
-                            Boolean(msg.sticker_payload);
-                          const isVoice = msg.message_type === 'voice' && Boolean(msg.media_url);
+                        visibleDirectDayGroups.map((dayGroup) => (
+                          <div key={`direct-grp-${dayGroup.dayKey}`} className="space-y-3">
+                            {/* Sticky Day-of-Delivery Divider Pill */}
+                            <div className="sticky top-1 z-10 flex justify-center pointer-events-none">
+                              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-emerald-200/80 shadow-xs text-[11px] font-extrabold text-[#005C46]">
+                                <CalendarDays className="w-3.5 h-3.5 text-[#007A5E]" />
+                                <span>{dayGroup.label}</span>
+                                <span className="text-[10px] font-bold text-slate-400">
+                                  • {dayGroup.items.length}{' '}
+                                  {dayGroup.items.length > 1 ? 'messages' : 'message'}
+                                </span>
+                              </span>
+                            </div>
 
-                          return (
-                            <div
-                              key={msg.id}
-                              className={`flex items-end gap-2 ${
-                                isMine ? 'justify-end' : 'justify-start'
-                              }`}
-                            >
-                              {!isMine && (
-                                <button
-                                  type="button"
-                                  onClick={() => setInspectMember(activeMember)}
-                                  className="shrink-0 cursor-pointer mb-0.5"
-                                  title={
-                                    lang === 'fr'
-                                      ? `Voir la photo de ${activeMember.full_name}`
-                                      : `View ${activeMember.full_name}'s photo`
-                                  }
-                                >
-                                  <UserAvatar
-                                    src={activeMember.avatar_url}
-                                    name={activeMember.full_name}
-                                    size="xs"
-                                  />
-                                </button>
-                              )}
+                            {dayGroup.items.map((msg) => {
+                              const isMine = msg.sender_id === user.id;
+                              const isSticker =
+                                msg.message_type === 'sticker' ||
+                                Boolean(msg.sticker_id) ||
+                                Boolean(msg.sticker_payload);
+                              const isVoice = msg.message_type === 'voice' && Boolean(msg.media_url);
 
-                              {isSticker ? (
-                                <div className="flex flex-col items-end">
-                                  {!isMine && (
-                                    <div className="self-start text-[10px] font-bold text-[#007A5E] mb-1 px-1">
-                                      {msg.sender_name}
-                                    </div>
-                                  )}
-                                  <StickerBubble
-                                    stickerId={msg.sticker_id}
-                                    stickerPayload={msg.sticker_payload}
-                                    fallbackText={msg.content}
-                                    lang={lang}
-                                  />
-                                  <div className="mt-1 px-2 py-0.5 rounded-full bg-white/85 shadow-xs flex items-center gap-1 text-[10px] text-slate-600">
-                                    <span>{formatTime(msg.created_at)}</span>
-                                    {isMine &&
-                                      (msg._sending ? (
-                                        <Check className="w-3.5 h-3.5 text-slate-400" />
-                                      ) : msg.read_at ? (
-                                        <span title={lang === 'fr' ? 'Lu' : 'Read'}>
-                                          <CheckCheck className="w-3.5 h-3.5 text-sky-500" />
-                                        </span>
-                                      ) : (
-                                        <span title={lang === 'fr' ? 'Livré' : 'Delivered'}>
-                                          <CheckCheck className="w-3.5 h-3.5 text-slate-400" />
-                                        </span>
-                                      ))}
-                                  </div>
-                                </div>
-                              ) : (
+                              return (
                                 <div
-                                  className={`max-w-[85%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 shadow-xs text-sm ${
-                                    isMine
-                                      ? msg._failed
-                                        ? 'bg-rose-100 text-rose-950 border border-rose-300 rounded-tr-xs'
-                                        : 'bg-[#D9FDD3] text-[#111B21] rounded-tr-xs'
-                                      : 'bg-white text-[#111B21] rounded-tl-xs'
+                                  key={msg.id}
+                                  className={`flex items-end gap-2 ${
+                                    isMine ? 'justify-end' : 'justify-start'
                                   }`}
                                 >
                                   {!isMine && (
-                                    <div className="text-[10px] font-bold text-[#007A5E] mb-0.5">
-                                      {msg.sender_name}
-                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setInspectMember(activeMember)}
+                                      className="shrink-0 cursor-pointer mb-0.5"
+                                      title={
+                                        lang === 'fr'
+                                          ? `Voir la photo de ${activeMember.full_name}`
+                                          : `View ${activeMember.full_name}'s photo`
+                                      }
+                                    >
+                                      <UserAvatar
+                                        src={activeMember.avatar_url}
+                                        name={activeMember.full_name}
+                                        size="xs"
+                                      />
+                                    </button>
                                   )}
 
-                                  {/* Quoted Status Reply Preview */}
-                                  {msg.reply_preview && (
-                                    <div className="mb-1.5 px-2.5 py-1.5 rounded-lg bg-black/5 border-l-3 border-[#007A5E] text-[11px] text-slate-700">
-                                      <span className="block font-bold text-[#007A5E] text-[10px]">
-                                        {lang === 'fr' ? 'Réponse au statut' : 'Status reply'}
-                                      </span>
-                                      <span className="line-clamp-2">{msg.reply_preview}</span>
-                                    </div>
-                                  )}
-
-                                  {isVoice ? (
-                                    <VoiceMessagePlayer
-                                      src={msg.media_url}
-                                      durationSeconds={msg.audio_duration}
-                                      isMine={isMine}
-                                      lang={lang}
-                                      sending={Boolean(msg._sending)}
-                                    />
-                                  ) : (
-                                    <p className="leading-relaxed whitespace-pre-wrap break-words">
-                                      {msg.content}
-                                    </p>
-                                  )}
-
-                                  <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] text-slate-500">
-                                    {msg._failed ? (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleSendDirect(msg.content, msg.id)}
-                                        className="inline-flex items-center gap-1 text-rose-700 font-bold hover:underline cursor-pointer"
-                                      >
-                                        <RotateCcw className="w-3 h-3" />
-                                        {lang === 'fr' ? 'Réessayer' : 'Retry'}
-                                      </button>
-                                    ) : (
-                                      <>
+                                  {isSticker ? (
+                                    <div className="flex flex-col items-end">
+                                      {!isMine && (
+                                        <div className="self-start text-[10px] font-bold text-[#007A5E] mb-1 px-1">
+                                          {msg.sender_name}
+                                        </div>
+                                      )}
+                                      <StickerBubble
+                                        stickerId={msg.sticker_id}
+                                        stickerPayload={msg.sticker_payload}
+                                        fallbackText={msg.content}
+                                        lang={lang}
+                                      />
+                                      <div className="mt-1 px-2 py-0.5 rounded-full bg-white/85 shadow-xs flex items-center gap-1 text-[10px] text-slate-600">
                                         <span>{formatTime(msg.created_at)}</span>
                                         {isMine &&
                                           (msg._sending ? (
@@ -2200,14 +2295,83 @@ export const ChatPage: React.FC = () => {
                                               <CheckCheck className="w-3.5 h-3.5 text-slate-400" />
                                             </span>
                                           ))}
-                                      </>
-                                    )}
-                                  </div>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div
+                                      className={`max-w-[85%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 shadow-xs text-sm ${
+                                        isMine
+                                          ? msg._failed
+                                            ? 'bg-rose-100 text-rose-950 border border-rose-300 rounded-tr-xs'
+                                            : 'bg-[#D9FDD3] text-[#111B21] rounded-tr-xs'
+                                          : 'bg-white text-[#111B21] rounded-tl-xs'
+                                      }`}
+                                    >
+                                      {!isMine && (
+                                        <div className="text-[10px] font-bold text-[#007A5E] mb-0.5">
+                                          {msg.sender_name}
+                                        </div>
+                                      )}
+
+                                      {/* Quoted Status Reply Preview */}
+                                      {msg.reply_preview && (
+                                        <div className="mb-1.5 px-2.5 py-1.5 rounded-lg bg-black/5 border-l-3 border-[#007A5E] text-[11px] text-slate-700">
+                                          <span className="block font-bold text-[#007A5E] text-[10px]">
+                                            {lang === 'fr' ? 'Réponse au statut' : 'Status reply'}
+                                          </span>
+                                          <span className="line-clamp-2">{msg.reply_preview}</span>
+                                        </div>
+                                      )}
+
+                                      {isVoice ? (
+                                        <VoiceMessagePlayer
+                                          src={msg.media_url}
+                                          durationSeconds={msg.audio_duration}
+                                          isMine={isMine}
+                                          lang={lang}
+                                          sending={Boolean(msg._sending)}
+                                        />
+                                      ) : (
+                                        <p className="leading-relaxed whitespace-pre-wrap break-words">
+                                          {msg.content}
+                                        </p>
+                                      )}
+
+                                      <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] text-slate-500">
+                                        {msg._failed ? (
+                                          <button
+                                            type="button"
+                                            onClick={() => handleSendDirect(msg.content, msg.id)}
+                                            className="inline-flex items-center gap-1 text-rose-700 font-bold hover:underline cursor-pointer"
+                                          >
+                                            <RotateCcw className="w-3 h-3" />
+                                            {lang === 'fr' ? 'Réessayer' : 'Retry'}
+                                          </button>
+                                        ) : (
+                                          <>
+                                            <span>{formatTime(msg.created_at)}</span>
+                                            {isMine &&
+                                              (msg._sending ? (
+                                                <Check className="w-3.5 h-3.5 text-slate-400" />
+                                              ) : msg.read_at ? (
+                                                <span title={lang === 'fr' ? 'Lu' : 'Read'}>
+                                                  <CheckCheck className="w-3.5 h-3.5 text-sky-500" />
+                                                </span>
+                                              ) : (
+                                                <span title={lang === 'fr' ? 'Livré' : 'Delivered'}>
+                                                  <CheckCheck className="w-3.5 h-3.5 text-slate-400" />
+                                                </span>
+                                              ))}
+                                          </>
+                                        )}
+                                      </div>
+                                    </div>
+                                  )}
                                 </div>
-                              )}
-                            </div>
-                          );
-                        })
+                              );
+                            })}
+                          </div>
+                        ))
                       )}
                       <div ref={messagesEndRef} />
                     </div>
@@ -2417,89 +2581,146 @@ export const ChatPage: React.FC = () => {
                   </button>
                 </div>
 
-                {/* Provider Messages Feed */}
-                <div className="flex-1 overflow-y-auto chat-wallpaper p-4 space-y-3">
-                  {(activeConversation?.messages || []).map((msg) => {
-                    if (msg.message_type === 'order') {
-                      const meta = msg.metadata || {};
-                      return (
-                        <div key={msg.id} className="flex justify-center">
-                          <div className="max-w-sm w-full bg-white rounded-2xl border-2 border-[#007A5E] p-4 shadow-md text-xs space-y-1.5">
-                            <div className="flex items-center gap-2 font-bold text-[#007A5E]">
-                              <ShieldCheck className="w-4 h-4" />
-                              <span>{t.chat.orderPaidCardTitle}</span>
-                            </div>
-                            <div className="font-mono font-bold text-slate-800">
-                              {String(meta.reference || '')}
-                            </div>
-                            <div className="text-slate-600">{String(meta.service_title || '')}</div>
-                            <div className="flex justify-between pt-1.5 border-t border-slate-100 font-bold">
-                              <span>
-                                {meta.payment_method === 'mtn_momo' ? 'MTN MoMo' : 'Orange Money'}
-                              </span>
-                              <span className="text-[#007A5E]">
-                                {formatFCFA(Number(meta.amount_fcfa || 0), lang)}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    }
-
-                    const isMine = msg.sender_type === 'user';
-                    const meta = msg.metadata || {};
-                    const stickerPayload = (meta.sticker_payload || null) as CustomStickerPayload | null;
-                    const isSticker =
-                      msg.message_type === 'sticker' ||
-                      Boolean(meta.sticker_id) ||
-                      Boolean(stickerPayload);
-                    const isVoice = msg.message_type === 'voice' && Boolean(meta.media_url);
-
-                    return (
-                      <div
-                        key={msg.id}
-                        className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}
+                {/* Day-of-Delivery Classification Bar for Provider Chat */}
+                {providerMessageDayGroups.length > 0 && (
+                  <div className="px-3 py-1.5 bg-white/95 border-b border-slate-200 flex flex-wrap items-center gap-1.5 shrink-0">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mr-0.5">
+                      <CalendarDays className="w-3.5 h-3.5 text-[#007A5E]" />
+                      {lang === 'fr' ? 'Par jour :' : 'By day:'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProviderDay('all')}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                        selectedProviderDay === 'all'
+                          ? 'bg-[#007A5E] text-white shadow-xs'
+                          : 'bg-slate-100 text-slate-600 hover:bg-emerald-50'
+                      }`}
+                    >
+                      {lang === 'fr' ? 'Tous' : 'All'} ({(activeConversation?.messages || []).length})
+                    </button>
+                    {providerMessageDayGroups.map((grp) => (
+                      <button
+                        key={`p-chip-${grp.dayKey}`}
+                        type="button"
+                        onClick={() => setSelectedProviderDay(grp.dayKey)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                          selectedProviderDay === grp.dayKey
+                            ? 'bg-[#FCD116] text-slate-950 shadow-xs'
+                            : 'bg-slate-100 text-slate-600 hover:bg-amber-50'
+                        }`}
                       >
-                        {isSticker ? (
-                          <div className="flex flex-col items-end">
-                            <StickerBubble
-                              stickerId={String(meta.sticker_id || '')}
-                              stickerPayload={stickerPayload}
-                              fallbackText={msg.content}
-                              lang={lang}
-                            />
-                            <div className="mt-1 px-2 py-0.5 rounded-full bg-white/85 shadow-xs flex items-center gap-1 text-[10px] text-slate-600">
-                              <span>{formatTime(msg.created_at)}</span>
-                              {isMine && <CheckCheck className="w-3.5 h-3.5 text-sky-500" />}
-                            </div>
-                          </div>
-                        ) : (
-                          <div
-                            className={`max-w-[85%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 shadow-xs text-sm ${
-                              isMine
-                                ? 'bg-[#D9FDD3] text-[#111B21] rounded-tr-xs'
-                                : 'bg-white text-[#111B21] rounded-tl-xs'
-                            }`}
-                          >
-                            {isVoice ? (
-                              <VoiceMessagePlayer
-                                src={String(meta.media_url || '')}
-                                durationSeconds={Number(meta.audio_duration || 0)}
-                                isMine={isMine}
-                                lang={lang}
-                              />
-                            ) : (
-                              <p className="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-                            )}
-                            <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-slate-500">
-                              <span>{formatTime(msg.created_at)}</span>
-                              {isMine && <CheckCheck className="w-3.5 h-3.5 text-sky-500" />}
-                            </div>
-                          </div>
-                        )}
+                        {grp.shortLabel} ({grp.items.length})
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Provider Messages Feed — Classified by Day of Delivery */}
+                <div className="flex-1 overflow-y-auto chat-wallpaper p-4 space-y-4">
+                  {visibleProviderDayGroups.map((dayGroup) => (
+                    <div key={`prov-grp-${dayGroup.dayKey}`} className="space-y-3">
+                      <div className="sticky top-1 z-10 flex justify-center pointer-events-none">
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-emerald-200/80 shadow-xs text-[11px] font-extrabold text-[#005C46]">
+                          <CalendarDays className="w-3.5 h-3.5 text-[#007A5E]" />
+                          <span>{dayGroup.label}</span>
+                          <span className="text-[10px] font-bold text-slate-400">
+                            • {dayGroup.items.length}{' '}
+                            {dayGroup.items.length > 1 ? 'messages' : 'message'}
+                          </span>
+                        </span>
                       </div>
-                    );
-                  })}
+
+                      {dayGroup.items.map((msg) => {
+                        if (msg.message_type === 'order') {
+                          const meta = msg.metadata || {};
+                          return (
+                            <div key={msg.id} className="flex justify-center">
+                              <div className="max-w-sm w-full bg-white rounded-2xl border-2 border-[#007A5E] p-4 shadow-md text-xs space-y-1.5">
+                                <div className="flex items-center gap-2 font-bold text-[#007A5E]">
+                                  <ShieldCheck className="w-4 h-4" />
+                                  <span>{t.chat.orderPaidCardTitle}</span>
+                                </div>
+                                <div className="font-mono font-bold text-slate-800">
+                                  {String(meta.reference || '')}
+                                </div>
+                                <div className="text-slate-600">
+                                  {String(meta.service_title || '')}
+                                </div>
+                                <div className="flex justify-between pt-1.5 border-t border-slate-100 font-bold">
+                                  <span>
+                                    {meta.payment_method === 'mtn_momo'
+                                      ? 'MTN MoMo'
+                                      : 'Orange Money'}
+                                  </span>
+                                  <span className="text-[#007A5E]">
+                                    {formatFCFA(Number(meta.amount_fcfa || 0), lang)}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        const isMine = msg.sender_type === 'user';
+                        const meta = msg.metadata || {};
+                        const stickerPayload = (meta.sticker_payload ||
+                          null) as CustomStickerPayload | null;
+                        const isSticker =
+                          msg.message_type === 'sticker' ||
+                          Boolean(meta.sticker_id) ||
+                          Boolean(stickerPayload);
+                        const isVoice = msg.message_type === 'voice' && Boolean(meta.media_url);
+
+                        return (
+                          <div
+                            key={msg.id}
+                            className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}
+                          >
+                            {isSticker ? (
+                              <div className="flex flex-col items-end">
+                                <StickerBubble
+                                  stickerId={String(meta.sticker_id || '')}
+                                  stickerPayload={stickerPayload}
+                                  fallbackText={msg.content}
+                                  lang={lang}
+                                />
+                                <div className="mt-1 px-2 py-0.5 rounded-full bg-white/85 shadow-xs flex items-center gap-1 text-[10px] text-slate-600">
+                                  <span>{formatTime(msg.created_at)}</span>
+                                  {isMine && <CheckCheck className="w-3.5 h-3.5 text-sky-500" />}
+                                </div>
+                              </div>
+                            ) : (
+                              <div
+                                className={`max-w-[85%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 shadow-xs text-sm ${
+                                  isMine
+                                    ? 'bg-[#D9FDD3] text-[#111B21] rounded-tr-xs'
+                                    : 'bg-white text-[#111B21] rounded-tl-xs'
+                                }`}
+                              >
+                                {isVoice ? (
+                                  <VoiceMessagePlayer
+                                    src={String(meta.media_url || '')}
+                                    durationSeconds={Number(meta.audio_duration || 0)}
+                                    isMine={isMine}
+                                    lang={lang}
+                                  />
+                                ) : (
+                                  <p className="leading-relaxed whitespace-pre-wrap">
+                                    {msg.content}
+                                  </p>
+                                )}
+                                <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-slate-500">
+                                  <span>{formatTime(msg.created_at)}</span>
+                                  {isMine && <CheckCheck className="w-3.5 h-3.5 text-sky-500" />}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
 
                   {typingProvider && (
                     <div className="flex justify-start">

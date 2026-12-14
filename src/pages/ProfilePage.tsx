@@ -93,12 +93,12 @@ export const ProfilePage: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="max-w-lg mx-auto px-4 py-16 text-center space-y-4">
+      <div className="w-full flex-1 min-h-full bg-white flex flex-col items-center justify-center p-6 text-center space-y-4">
         <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-[#007A5E] flex items-center justify-center mx-auto">
           <User className="w-8 h-8" />
         </div>
         <h1 className="font-display font-bold text-2xl text-[#0F1A17]">{t.profile.title}</h1>
-        <p className="text-sm text-slate-600">{t.auth.loginSubtitle}</p>
+        <p className="text-sm text-slate-600 max-w-md">{t.auth.loginSubtitle}</p>
         <Link
           to="/auth"
           className="inline-flex px-6 py-3 rounded-xl bg-[#007A5E] text-white font-bold text-sm"
@@ -224,7 +224,7 @@ export const ProfilePage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 pb-24 lg:pb-16 space-y-6">
+    <div className="w-full flex-1 min-h-full bg-white/90 px-3 sm:px-6 py-4 sm:py-6 space-y-6">
       {/* Owner Exclusive Console Shortcut Banner */}
       {isOwner && (
         <div className="rounded-3xl bg-gradient-to-r from-slate-950 via-[#0F2C23] to-[#7A0D18] text-white p-5 sm:p-6 shadow-xl border border-[#FCD116]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

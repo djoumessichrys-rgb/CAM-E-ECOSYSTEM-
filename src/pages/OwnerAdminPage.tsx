@@ -359,7 +359,7 @@ export const OwnerAdminPage: React.FC = () => {
     : [];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-24 lg:pb-16 space-y-6">
+    <div className="w-full flex-1 min-h-full bg-white/90 px-3 sm:px-6 py-4 sm:py-6 space-y-6">
       {/* Owner Header Banner */}
       <div className="rounded-3xl bg-gradient-to-r from-slate-950 via-[#0E3126] to-[#6E0D18] text-white p-6 sm:p-7 shadow-xl border border-[#FCD116]/30">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

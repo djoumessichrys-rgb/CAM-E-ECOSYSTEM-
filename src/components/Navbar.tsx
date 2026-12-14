@@ -47,7 +47,7 @@ export const Navbar: React.FC = () => {
       <div className="h-1 w-full cam-tricolore-bar" />
 
       {/* Row 1: Static Brand + Right Utility Controls */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-13 sm:h-14 flex items-center justify-between gap-2">
+      <div className="w-full px-3 sm:px-6 h-13 sm:h-14 flex items-center justify-between gap-2">
         {/* Brand Logo */}
         <Link to="/" className="flex items-center gap-2 group min-w-0 shrink">
           <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-[#007A5E] via-[#00684F] to-[#004A38] flex items-center justify-center shadow-sm shadow-emerald-900/20 shrink-0">
@@ -165,7 +165,7 @@ export const Navbar: React.FC = () => {
         aria-label="Main features navigation"
         className="w-full bg-emerald-50/55 border-t border-emerald-900/8"
       >
-        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 py-1.5 flex flex-wrap items-center justify-start sm:justify-between gap-1.5">
+        <div className="w-full px-2.5 sm:px-6 py-1.5 flex flex-wrap items-center justify-start sm:justify-between gap-1.5">
           <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
             <Link
               to="/"

@@ -115,7 +115,7 @@ export const HomePage: React.FC = () => {
   const customCount = domains.filter((d) => d.is_custom).length;
 
   return (
-    <div className="pb-24 lg:pb-12">
+    <div className="w-full flex-1 pb-8">
       {/* Hero Banner */}
       <section className="relative overflow-hidden bg-[#062920] text-white">
         {/* Background Custom Cameroon Illustration */}
@@ -126,7 +126,7 @@ export const HomePage: React.FC = () => {
         />
         <div className="absolute inset-0 bg-gradient-to-br from-[#04241B]/95 via-[#005B45]/82 to-[#0A1F1A]/90" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-14 sm:pt-14 sm:pb-18">
+        <div className="relative w-full px-3 sm:px-6 pt-8 pb-12 sm:pt-12 sm:pb-16">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/12 backdrop-blur-md border border-white/20 text-xs sm:text-sm font-semibold text-[#FCD116] mb-5">
               <span>{t.hero.badge}</span>
@@ -219,7 +219,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Main Unlimited Domains Grid */}
-      <section id="domains-grid" className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14">
+      <section id="domains-grid" className="w-full px-3 sm:px-6 pt-8 sm:pt-12">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
           <div>
             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#007A5E] mb-1.5">
@@ -363,7 +363,7 @@ export const HomePage: React.FC = () => {
 
       {/* Live Cameroon Actualities, Concours, Opportunities & Official Publicity */}
       {topUpdates.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-12 sm:mt-16">
+        <section className="w-full px-3 sm:px-6 mt-10 sm:mt-14">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
             <div>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-[#005C46] font-extrabold text-xs mb-2">
@@ -453,7 +453,7 @@ export const HomePage: React.FC = () => {
       )}
 
       {/* Education Hub Highlight Banner */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-12 sm:mt-16">
+      <section className="w-full px-3 sm:px-6 mt-10 sm:mt-14">
         <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#005C46] via-[#007A5E] to-[#0E4A3E] text-white p-6 sm:p-10 shadow-xl">
           <div className="absolute -right-12 -top-12 w-60 h-60 rounded-full bg-[#FCD116]/15 blur-2xl pointer-events-none" />
           <div className="absolute -left-10 -bottom-12 w-52 h-52 rounded-full bg-[#CE1126]/20 blur-2xl pointer-events-none" />
@@ -506,7 +506,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 3 Pillars Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-12 sm:mt-16">
+      <section className="w-full px-3 sm:px-6 mt-10 sm:mt-14">
         <h2 className="font-display font-bold text-2xl text-[#0F1A17] mb-6 text-center">
           {t.home.featuresTitle}
         </h2>

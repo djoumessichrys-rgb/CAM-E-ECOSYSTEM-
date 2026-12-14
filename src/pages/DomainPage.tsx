@@ -131,10 +131,10 @@ export const DomainPage: React.FC = () => {
   const desc = lang === 'fr' ? domain.description_fr : domain.description_en;
 
   return (
-    <div className="pb-24 lg:pb-14">
+    <div className="w-full flex-1 min-h-full bg-white/85 pb-6">
       {/* Domain Hero */}
       <section className={`bg-gradient-to-br ${domain.cover_gradient} text-white`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-8 sm:pt-8 sm:pb-10">
+        <div className="w-full px-3 sm:px-6 pt-5 pb-7 sm:pt-7 sm:pb-9">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <Link
               to="/"
@@ -249,7 +249,7 @@ export const DomainPage: React.FC = () => {
       </section>
 
       {/* Main Content Area */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-6 sm:mt-8">
+      <div className="w-full px-3 sm:px-6 mt-5 sm:mt-7">
         {/* TAB 1: DEDICATED AI ASSISTANT + QUICK SIDEBAR OF TOP PROVIDERS */}
         {activeTab === 'ai' && (
           <div className="space-y-6">

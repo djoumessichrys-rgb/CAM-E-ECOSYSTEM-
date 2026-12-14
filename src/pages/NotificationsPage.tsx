@@ -66,7 +66,7 @@ export const NotificationsPage: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 pb-24 lg:pb-16 space-y-6">
+    <div className="w-full flex-1 min-h-full bg-white/90 px-3 sm:px-6 py-4 sm:py-6 space-y-5">
       {/* Header */}
       <div className="rounded-3xl bg-gradient-to-r from-[#005C46] via-[#007A5E] to-[#0B3A2D] text-white p-6 sm:p-8 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">

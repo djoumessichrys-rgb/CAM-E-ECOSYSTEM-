@@ -94,10 +94,10 @@ export const EducationHubPage: React.FC = () => {
   };
 
   return (
-    <div className="pb-24 lg:pb-14">
+    <div className="w-full flex-1 min-h-full bg-white/85 pb-6">
       {/* Education Hub Hero */}
       <section className="bg-gradient-to-br from-[#004E3B] via-[#007A5E] to-[#0E3F39] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <div className="w-full px-3 sm:px-6 py-7 sm:py-10">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="max-w-2xl">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FCD116] text-slate-950 font-extrabold text-xs tracking-wide mb-3">
@@ -163,7 +163,7 @@ export const EducationHubPage: React.FC = () => {
       </section>
 
       {/* Exams Grid */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-8">
+      <section className="w-full px-3 sm:px-6 mt-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredExams.map((exam) => {
             const title = lang === 'fr' ? exam.title_fr : exam.title_en;
