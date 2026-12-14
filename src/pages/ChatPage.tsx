@@ -1635,6 +1635,7 @@ export const ChatPage: React.FC = () => {
             onOpenCreate={() => setCreateStatusOpen(true)}
             onOpenViewer={(idx) => setViewerGroupIndex(idx)}
             onRequireAuth={() => navigate('/auth')}
+            onExit={() => navigate('/')}
           />
         </div>
 
@@ -2017,10 +2018,11 @@ export const ChatPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setActiveMember(null)}
-                      className="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer shrink-0"
-                      aria-label="Retour"
+                      className="lg:hidden w-9 h-9 rounded-xl bg-slate-100 hover:bg-emerald-50 border border-slate-200/90 hover:border-emerald-300 text-slate-700 hover:text-[#007A5E] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                      aria-label={lang === 'fr' ? 'Retour à la liste' : 'Back to chat list'}
+                      title={lang === 'fr' ? 'Retour à la liste' : 'Back to chat list'}
                     >
-                      <ArrowLeft className="w-5 h-5" />
+                      <ArrowLeft className="w-4 h-4" />
                     </button>
 
                     {/* Clickable Profile Avatar + Name to view full HD profile photo */}
@@ -2531,9 +2533,11 @@ export const ChatPage: React.FC = () => {
                         setActiveProviderId(null);
                         navigate('/chat');
                       }}
-                      className="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer"
+                      className="lg:hidden w-9 h-9 rounded-xl bg-slate-100 hover:bg-emerald-50 border border-slate-200/90 hover:border-emerald-300 text-slate-700 hover:text-[#007A5E] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                      aria-label={lang === 'fr' ? 'Retour à la liste' : 'Back to chat list'}
+                      title={lang === 'fr' ? 'Retour à la liste' : 'Back to chat list'}
                     >
-                      <ArrowLeft className="w-5 h-5" />
+                      <ArrowLeft className="w-4 h-4" />
                     </button>
                     <ProviderAvatar
                       src={activeProvider.avatar_url}

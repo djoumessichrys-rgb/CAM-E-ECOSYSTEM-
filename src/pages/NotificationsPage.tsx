@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { formatRelativeTime, getNotifIcon } from '../components/NotificationBell';
+import { PageExitArrow } from '../components/PageExitArrow';
 import type { NotificationItem } from '../types';
 
 type FilterType = 'all' | 'unread' | 'concours' | 'ai_match' | 'chat' | 'news';
@@ -69,12 +70,16 @@ export const NotificationsPage: React.FC = () => {
     <div className="w-full flex-1 min-h-full bg-[#F7F8FA] px-3 sm:px-6 py-4 sm:py-6">
       <div className="max-w-5xl mx-auto w-full space-y-5">
       {/* Calm White Notifications Board Header */}
-      <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
+      <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <PageExitArrow />
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#007A5E]">
             <Bell className="w-4 h-4" />
             {lang === 'fr' ? 'Centre de notifications en temps réel' : 'Real-Time Notifications Center'}
           </div>
+        </div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
           <h1 className="font-display font-bold text-xl sm:text-2xl text-slate-900">
             {lang === 'fr' ? 'Vos Notifications & Alertes' : 'Your Notifications & Alerts'}
           </h1>
@@ -104,6 +109,7 @@ export const NotificationsPage: React.FC = () => {
               {lang === 'fr' ? 'Tout marquer lu' : 'Mark all read'}
             </button>
           )}
+        </div>
         </div>
       </div>
 

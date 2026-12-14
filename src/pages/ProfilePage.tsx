@@ -27,6 +27,7 @@ import { CAMEROON_CITIES, formatFCFA, getRoleMeta, supabase, USER_ROLES } from '
 import { fetchMyUsageSummary, type MyUsageSummary } from '../lib/userDataStore';
 import { removeUserAvatar, uploadUserAvatar } from '../lib/communityHub';
 import { UserAvatar } from '../components/UserAvatar';
+import { PageExitArrow } from '../components/PageExitArrow';
 import type { UserRole } from '../types';
 
 export const ProfilePage: React.FC = () => {
@@ -93,18 +94,23 @@ export const ProfilePage: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="w-full flex-1 min-h-full bg-white flex flex-col items-center justify-center p-6 text-center space-y-4">
-        <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-[#007A5E] flex items-center justify-center mx-auto">
-          <User className="w-8 h-8" />
+      <div className="w-full flex-1 min-h-full bg-[#F7F8FA] p-4 sm:p-6 flex flex-col">
+        <div className="mb-4">
+          <PageExitArrow />
         </div>
-        <h1 className="font-display font-bold text-2xl text-[#0F1A17]">{t.profile.title}</h1>
-        <p className="text-sm text-slate-600 max-w-md">{t.auth.loginSubtitle}</p>
-        <Link
-          to="/auth"
-          className="inline-flex px-6 py-3 rounded-xl bg-[#007A5E] text-white font-bold text-sm"
-        >
-          {t.nav.login} / {t.nav.signup}
-        </Link>
+        <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4">
+          <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#007A5E] flex items-center justify-center mx-auto">
+            <User className="w-8 h-8" />
+          </div>
+          <h1 className="font-display font-bold text-2xl text-slate-900">{t.profile.title}</h1>
+          <p className="text-sm text-slate-600 max-w-md">{t.auth.loginSubtitle}</p>
+          <Link
+            to="/auth"
+            className="inline-flex px-6 py-3 rounded-xl bg-[#007A5E] hover:bg-[#005C46] text-white font-semibold text-sm transition-colors"
+          >
+            {t.nav.login} / {t.nav.signup}
+          </Link>
+        </div>
       </div>
     );
   }
@@ -225,6 +231,11 @@ export const ProfilePage: React.FC = () => {
 
   return (
     <div className="w-full flex-1 min-h-full bg-[#F7F8FA] px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+      {/* Page Exit Arrow at top-left edge */}
+      <div className="flex items-center justify-between gap-2">
+        <PageExitArrow />
+      </div>
+
       {/* Owner Exclusive Console Shortcut Banner — Clean Calm Accent */}
       {isOwner && (
         <div className="rounded-2xl bg-white border border-amber-300/90 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">

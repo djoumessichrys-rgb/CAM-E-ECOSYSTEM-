@@ -16,6 +16,7 @@ import {
 import { useApp } from '../contexts/AppContext';
 import { getT } from '../lib/i18n';
 import { DomainAIAssistant } from '../components/DomainAIAssistant';
+import { PageExitArrow } from '../components/PageExitArrow';
 import type { ExamItem, ExamType } from '../types';
 
 const EXAM_FILTERS: ('ALL' | ExamType)[] = ['ALL', 'BEPC', 'PROBATOIRE', 'BAC', 'ENS', 'ENAM'];
@@ -97,13 +98,17 @@ export const EducationHubPage: React.FC = () => {
     <div className="w-full flex-1 min-h-full bg-[#F7F8FA] pb-6">
       {/* Calm White Education Hub Board Header */}
       <section className="w-full bg-white border-b border-slate-200/90">
-        <div className="w-full px-3 sm:px-6 py-5 sm:py-6">
+        <div className="w-full px-3 sm:px-6 py-4 sm:py-5">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <PageExitArrow />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#005C46] font-semibold text-xs">
+              <GraduationCap className="w-3.5 h-3.5 text-[#007A5E]" />
+              {t.educationHub.badge}
+            </span>
+          </div>
+
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#005C46] font-semibold text-xs mb-2">
-                <GraduationCap className="w-3.5 h-3.5 text-[#007A5E]" />
-                {t.educationHub.badge}
-              </span>
               <h1 className="font-display font-bold text-xl sm:text-2xl leading-tight text-slate-900">
                 {t.educationHub.title}
               </h1>

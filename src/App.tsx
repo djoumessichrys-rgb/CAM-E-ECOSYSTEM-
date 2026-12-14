@@ -1,9 +1,10 @@
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppProvider, useApp } from './contexts/AppContext';
 import { MobileBottomBar, Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { NotificationBannerAndToast } from './components/NotificationBannerAndToast';
+import { FloatingEdgeExitArrow } from './components/PageExitArrow';
 import { DynamicDomainModal } from './components/DynamicDomainModal';
 import { MobileMoneyModal } from './components/MobileMoneyModal';
 import { BecomeProviderModal } from './components/BecomeProviderModal';
@@ -48,18 +49,43 @@ const AppShell: React.FC = () => {
   const { pathname } = useLocation();
   const isHomePage = pathname === '/';
   const isFullViewportWorkspace = pathname.startsWith('/chat');
+  const [scrolledDown, setScrolledDown] = useState(false);
+
+  useEffect(() => {
+    setScrolledDown(false);
+  }, [pathname]);
+
+  const handleBoardScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const next = e.currentTarget.scrollTop > 56;
+    if (next !== scrolledDown) {
+      setScrolledDown(next);
+    }
+  };
 
   return (
     <div className="h-[100dvh] w-full max-w-[100vw] overflow-hidden flex flex-col bg-[#F7F8FA] text-[#18181B]">
-      {/* Static Top Head Band Function */}
-      <div className="shrink-0 z-40">
-        <Navbar />
-        <NotificationBannerAndToast />
-      </div>
+      {/* Top Head Band shown ONLY on Home; Entered pages occupy the FULL page from the top edge */}
+      {isHomePage ? (
+        <div className="shrink-0 z-40">
+          <Navbar />
+          <NotificationBannerAndToast />
+        </div>
+      ) : (
+        <div className="shrink-0 z-40">
+          <div className="h-[2.5px] w-full cam-tricolore-bar" />
+          <NotificationBannerAndToast />
+        </div>
+      )}
 
-      {/* Full-Board Page Workspace — Occupies 100% of the Board Between Head Band & Bottom Band */}
+      {/* Left-Edge Floating Exit Arrow when scrolled deep inside any entered page */}
+      <FloatingEdgeExitArrow
+        visible={!isHomePage && !isFullViewportWorkspace && scrolledDown}
+      />
+
+      {/* Full-Page Workspace — Occupies 100% of the Page Above the Down Band */}
       <div
         id="app-scroll-container"
+        onScroll={handleBoardScroll}
         className={`flex-1 min-h-0 w-full flex flex-col ${
           isFullViewportWorkspace
             ? 'overflow-hidden'
@@ -88,8 +114,8 @@ const AppShell: React.FC = () => {
         {isHomePage && <Footer />}
       </div>
 
-      {/* Static Bottom Band Function */}
-      <MobileBottomBar />
+      {/* Static Down Band Function — Always active on entered full pages (all viewports) and mobile Home */}
+      <MobileBottomBar alwaysVisible={!isHomePage} />
 
       {/* Global Interactive Modals */}
       <DynamicDomainModal />

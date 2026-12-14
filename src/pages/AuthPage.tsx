@@ -5,6 +5,7 @@ import { useApp } from '../contexts/AppContext';
 import { getT } from '../lib/i18n';
 import { CAMEROON_CITIES, supabase, USER_ROLES } from '../lib/supabase';
 import { ForgotPasswordFlow } from '../components/ForgotPasswordFlow';
+import { PageExitArrow } from '../components/PageExitArrow';
 import type { UserRole } from '../types';
 
 export const AuthPage: React.FC = () => {
@@ -125,7 +126,11 @@ export const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="w-full flex-1 min-h-full bg-[#F7F8FA] flex flex-col justify-center px-3 sm:px-6 py-6">
+    <div className="w-full flex-1 min-h-full bg-[#F7F8FA] flex flex-col px-3 sm:px-6 py-4 sm:py-6">
+      <div className="w-full max-w-2xl mx-auto mb-3">
+        <PageExitArrow />
+      </div>
+      <div className="flex-1 flex items-center justify-center">
       <div className="w-full max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col">
         <div className="h-[2.5px] cam-tricolore-bar shrink-0" />
 
@@ -439,6 +444,7 @@ export const AuthPage: React.FC = () => {
           </form>
           )}
         </div>
+      </div>
       </div>
     </div>
   );

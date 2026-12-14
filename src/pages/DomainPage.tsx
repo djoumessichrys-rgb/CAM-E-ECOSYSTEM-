@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   BadgeCheck,
   BookOpen,
   Bot,
@@ -24,6 +23,7 @@ import { DomainIcon } from '../components/DomainIcon';
 import { DomainAIAssistant } from '../components/DomainAIAssistant';
 import { ProviderAvatar } from '../components/ProviderAvatar';
 import { PersonalizedOpportunitiesStrip } from '../components/PersonalizedOpportunitiesStrip';
+import { PageExitArrow } from '../components/PageExitArrow';
 import type { DomainItem } from '../types';
 
 export const DomainPage: React.FC = () => {
@@ -113,15 +113,20 @@ export const DomainPage: React.FC = () => {
 
   if (!domain) {
     return (
-      <div className="min-h-[65vh] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white rounded-3xl p-8 text-center shadow-xl border border-emerald-200 space-y-4">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#007A5E] via-[#CE1126] to-[#FCD116] text-white flex items-center justify-center mx-auto shadow-lg">
-            <Loader2 className="w-8 h-8 animate-spin" />
+      <div className="w-full flex-1 min-h-full bg-[#F7F8FA] p-4 sm:p-6 flex flex-col">
+        <div className="mb-4">
+          <PageExitArrow />
+        </div>
+        <div className="flex-1 flex items-center justify-center">
+          <div className="max-w-md w-full bg-white rounded-2xl p-8 text-center shadow-2xs border border-slate-200 space-y-4">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#007A5E] flex items-center justify-center mx-auto">
+              <Loader2 className="w-7 h-7 animate-spin" />
+            </div>
+            <h2 className="font-display font-bold text-xl text-slate-900">
+              {t.domain.generatingTitle}
+            </h2>
+            <p className="text-sm text-slate-600">{t.domain.generatingSubtitle}</p>
           </div>
-          <h2 className="font-display font-bold text-xl text-[#0F1A17]">
-            {t.domain.generatingTitle}
-          </h2>
-          <p className="text-sm text-slate-600">{t.domain.generatingSubtitle}</p>
         </div>
       </div>
     );
@@ -134,15 +139,9 @@ export const DomainPage: React.FC = () => {
     <div className="w-full flex-1 min-h-full bg-[#F7F8FA] pb-6">
       {/* Calm White Domain Interacting Board Header */}
       <section className="w-full bg-white border-b border-slate-200/90">
-        <div className="w-full px-3 sm:px-6 pt-4 pb-5">
+        <div className="w-full px-3 sm:px-6 pt-3.5 pb-5">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              {t.domain.backHome}
-            </Link>
+            <PageExitArrow label={t.domain.backHome} />
 
             {domain.is_custom && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#005C46] text-xs font-semibold">

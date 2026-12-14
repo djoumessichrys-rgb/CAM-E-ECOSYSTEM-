@@ -280,8 +280,15 @@ export const Navbar: React.FC = () => {
   );
 };
 
-export const MobileBottomBar: React.FC = () => {
-  const { lang, user, profile, setDynamicModalOpen } = useApp();
+interface MobileBottomBarProps {
+  alwaysVisible?: boolean;
+}
+
+export const MobileBottomBar: React.FC<MobileBottomBarProps> = ({
+  alwaysVisible = false,
+}) => {
+  const { lang, setLang, user, profile, setDynamicModalOpen, unreadNotificationsCount } =
+    useApp();
   const t = getT(lang);
   const location = useLocation();
 
@@ -290,64 +297,109 @@ export const MobileBottomBar: React.FC = () => {
 
   return (
     <nav
-      aria-label="Mobile quick navigation"
-      className="lg:hidden shrink-0 w-full z-40 bg-white border-t border-slate-200/90 px-2 pb-[env(safe-area-inset-bottom)]"
+      aria-label="Bottom navigation bar"
+      className={`${
+        alwaysVisible ? 'block' : 'lg:hidden'
+      } shrink-0 w-full z-40 bg-white border-t border-slate-200/90 px-2 sm:px-4 pb-[env(safe-area-inset-bottom)]`}
     >
-      <div className="grid grid-cols-5 h-14 items-center">
+      <div className="max-w-4xl mx-auto h-14 flex items-center justify-around gap-1">
         <Link
           to="/"
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-            isActive('/') ? 'text-[#007A5E]' : 'text-slate-500 hover:text-slate-800'
+          className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-semibold transition-colors ${
+            isActive('/') ? 'text-[#007A5E]' : 'text-slate-500 hover:text-slate-900'
           }`}
         >
-          <Home className="w-5 h-5" />
+          <Home className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
           <span>{t.nav.home}</span>
         </Link>
+
         <Link
           to="/actualites"
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-            isActive('/actualites') ? 'text-[#007A5E]' : 'text-slate-500 hover:text-slate-800'
+          className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-semibold transition-colors ${
+            isActive('/actualites') ? 'text-[#007A5E]' : 'text-slate-500 hover:text-slate-900'
           }`}
         >
-          <Newspaper className="w-5 h-5" />
+          <Newspaper className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
           <span>{lang === 'fr' ? 'Actus' : 'News'}</span>
         </Link>
+
+        <Link
+          to="/education-hub"
+          className={`hidden sm:flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+            isActive('/education-hub') ? 'text-[#007A5E]' : 'text-slate-500 hover:text-slate-900'
+          }`}
+        >
+          <BookOpen className="w-5 h-5" />
+          <span>{lang === 'fr' ? 'Édu Hub' : 'Edu Hub'}</span>
+        </Link>
+
         <button
           type="button"
           onClick={() => setDynamicModalOpen(true)}
-          className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-[#007A5E] cursor-pointer"
+          className="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-[#007A5E] hover:text-[#005C46] transition-colors cursor-pointer"
         >
-          <PlusCircle className="w-5 h-5" />
+          <PlusCircle className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
           <span>{lang === 'fr' ? 'Autre' : 'Other'}</span>
         </button>
+
         <Link
           to="/chat"
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-            isActive('/chat') ? 'text-[#007A5E]' : 'text-slate-500 hover:text-slate-800'
+          className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-semibold transition-colors ${
+            isActive('/chat') ? 'text-[#007A5E]' : 'text-slate-500 hover:text-slate-900'
           }`}
         >
-          <MessageCircle className="w-5 h-5" />
-          <span>{lang === 'fr' ? 'Chat' : 'Chat'}</span>
+          <MessageCircle className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
+          <span>Chat</span>
         </Link>
+
+        <Link
+          to="/notifications"
+          className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-semibold transition-colors relative ${
+            isActive('/notifications') ? 'text-[#007A5E]' : 'text-slate-500 hover:text-slate-900'
+          }`}
+        >
+          <span className="relative inline-flex">
+            <Bell className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
+            {unreadNotificationsCount > 0 && (
+              <span className="absolute -top-1 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">
+                {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+              </span>
+            )}
+          </span>
+          <span>{lang === 'fr' ? 'Alertes' : 'Alerts'}</span>
+        </Link>
+
         <Link
           to={user ? '/profile' : '/auth'}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+          className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-semibold transition-colors ${
             isActive('/profile') || isActive('/auth')
               ? 'text-[#007A5E]'
-              : 'text-slate-500 hover:text-slate-800'
+              : 'text-slate-500 hover:text-slate-900'
           }`}
         >
           {user && profile?.avatar_url ? (
             <UserAvatar src={profile.avatar_url} name={profile.full_name} size="xs" />
           ) : user ? (
-            <User className="w-5 h-5" />
+            <User className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
           ) : (
-            <Compass className="w-5 h-5" />
+            <Compass className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
           )}
           <span>
             {user ? (lang === 'fr' ? 'Profil' : 'Profile') : lang === 'fr' ? 'Compte' : 'Auth'}
           </span>
         </Link>
+
+        {alwaysVisible && (
+          <button
+            type="button"
+            onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')}
+            title={lang === 'fr' ? 'Switch to English' : 'Passer en Français'}
+            className="hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold shrink-0 transition-colors cursor-pointer"
+          >
+            <Globe className="w-3.5 h-3.5 text-[#007A5E]" />
+            <span>{lang.toUpperCase()}</span>
+          </button>
+        )}
       </div>
     </nav>
   );

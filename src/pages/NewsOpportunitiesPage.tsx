@@ -18,6 +18,7 @@ import { useApp } from '../contexts/AppContext';
 import { getCategoryMeta, rankPersonalizedPublications } from '../lib/communityHub';
 import { supabase } from '../lib/supabase';
 import { FormattedText } from '../components/FormattedText';
+import { PageExitArrow } from '../components/PageExitArrow';
 import type { PublicationCategory, PublicationItem } from '../types';
 
 type FilterTab = 'for_you' | 'all' | PublicationCategory;
@@ -99,13 +100,16 @@ export const NewsOpportunitiesPage: React.FC = () => {
     <div className="w-full flex-1 min-h-full bg-[#F7F8FA] px-3 sm:px-6 py-4 sm:py-6 space-y-5">
       {/* Calm White News & Concours Board Header */}
       <section className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-2xs">
-        <div className="max-w-3xl space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <PageExitArrow />
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-semibold text-[#005C46]">
             <ShieldCheck className="w-3.5 h-3.5 text-[#007A5E]" />
             {lang === 'fr'
               ? 'Publications Officielles • 100% Vérifiées & Autorisées'
               : 'Official Publications • 100% Verified & Authorized'}
           </div>
+        </div>
+        <div className="max-w-3xl space-y-2.5">
           <h1 className="font-display font-bold text-xl sm:text-2xl leading-tight text-slate-900">
             {lang === 'fr'
               ? 'Actualités, Concours, Opportunités & Publicités du Cameroun'

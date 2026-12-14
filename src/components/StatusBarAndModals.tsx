@@ -29,6 +29,7 @@ import {
   uploadStatusImage,
 } from '../lib/socialHub';
 import { UserAvatar } from './UserAvatar';
+import { PageExitArrow } from './PageExitArrow';
 import type {
   GroupedUserStatus,
   Language,
@@ -47,6 +48,7 @@ interface StatusStripProps {
   onOpenCreate: () => void;
   onOpenViewer: (groupIndex: number) => void;
   onRequireAuth: () => void;
+  onExit?: () => void;
 }
 
 export const StatusStrip: React.FC<StatusStripProps> = ({
@@ -60,6 +62,7 @@ export const StatusStrip: React.FC<StatusStripProps> = ({
   onOpenCreate,
   onOpenViewer,
   onRequireAuth,
+  onExit,
 }) => {
   const myGroupIndex = currentUserId
     ? groups.findIndex((g) => g.userId === currentUserId)
@@ -70,9 +73,12 @@ export const StatusStrip: React.FC<StatusStripProps> = ({
     .filter(({ group }) => group.userId !== currentUserId);
 
   return (
-    <div className="bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 shrink-0">
+    <div className="bg-white border-b border-slate-200 px-2.5 sm:px-4 py-2 shrink-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          {/* Page Exit Arrow at the top-left edge */}
+          {onExit && <PageExitArrow compact onExit={onExit} />}
+
           {/* My Status Tile */}
           <div className="flex items-center gap-1.5">
             <button

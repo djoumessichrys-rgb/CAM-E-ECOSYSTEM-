@@ -30,6 +30,7 @@ import { formatFCFA, getRoleMeta, supabase, USER_ROLES } from '../lib/supabase';
 import { deleteUserAccountAsOwner, OWNER_EMAIL } from '../lib/userDataStore';
 import { OwnerPublicationsPanel } from '../components/OwnerPublicationsPanel';
 import { UserAvatar } from '../components/UserAvatar';
+import { PageExitArrow } from '../components/PageExitArrow';
 import type {
   AIMessage,
   ChatMessage,
@@ -362,6 +363,9 @@ export const OwnerAdminPage: React.FC = () => {
     <div className="w-full flex-1 min-h-full bg-[#F7F8FA] px-3 sm:px-6 py-4 sm:py-6 space-y-5">
       {/* Calm White Owner Command Center Header */}
       <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-2xs">
+        <div className="mb-3">
+          <PageExitArrow />
+        </div>
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
